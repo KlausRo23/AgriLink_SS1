@@ -1301,6 +1301,17 @@
   font-size: 0.74rem;
 }
 
+.inventory-detail-timeline small {
+  color: #718366;
+  font-size: 0.7rem;
+}
+
+.inventory-detail-no-deductions {
+  margin: 0;
+  color: #89917f;
+  font-size: 0.72rem;
+}
+
 .inventory-detail-saved-reminder,
 .inventory-detail-no-reminder {
   display: flex;

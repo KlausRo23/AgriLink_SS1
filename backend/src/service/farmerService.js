@@ -174,3 +174,12 @@ export async function getPublicFarmer(id) {
     const base = (process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "")
     return { ...rest, profileUrl: profile ? `${base}${profile}` : null }
 }
+
+export async function getFarmerBySsoUserId(ssoUserId) {
+    if (typeof ssoUserId !== "string" || !mongoose.isValidObjectId(ssoUserId)) {
+        throw new AppError("Invalid id", 400)
+    }
+    const farmer = await Farmer.findOne({ ssoUserId }).lean()
+    if (!farmer) throw new AppError("Farmer profile not found", 404)
+    return { farmer }
+}

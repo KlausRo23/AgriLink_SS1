@@ -1102,6 +1102,16 @@
   cursor: not-allowed;
 }
 
+.inbox-order-status-control > div > .inbox-confirm-delivery-button {
+  border-color: #cadcc0;
+  background: #edf5e8;
+  color: #4e713e;
+}
+
+.inbox-order-status-control > div > .inbox-confirm-delivery-button:hover:not(:disabled) {
+  background: #e2eedb;
+}
+
 .inbox-order-status-control select {
   min-height: 29px;
   padding: 0 24px 0 8px;
@@ -1548,6 +1558,12 @@ html[data-appearance="dark"] .inbox-closed-notice button {
   border-color: #76534e;
   background: #352c2c;
   color: #efb4a9;
+}
+
+html[data-appearance="dark"] .inbox-order-status-control > div > .inbox-confirm-delivery-button {
+  border-color: #49694b;
+  background: #263c2d;
+  color: #c4dfb4;
 }
 
 html[data-appearance="dark"] .inbox-list-heading h2,

@@ -42,7 +42,7 @@ const listingSchema = new mongoose.Schema({
     stock: { 
         type: Number, 
         required: true, 
-        min: 0.01, 
+        min: 0,
         max: 99999999 
     },
     unit: { 

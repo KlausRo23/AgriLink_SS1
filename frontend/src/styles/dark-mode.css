@@ -616,6 +616,8 @@ html[data-appearance="dark"] .dashboard-main.inventory-page .inventory-detail-pa
 
 html[data-appearance="dark"] .dashboard-main.inventory-page .inventory-detail-panel-heading p,
 html[data-appearance="dark"] .dashboard-main.inventory-page .inventory-detail-timeline time,
+html[data-appearance="dark"] .dashboard-main.inventory-page .inventory-detail-timeline small,
+html[data-appearance="dark"] .dashboard-main.inventory-page .inventory-detail-no-deductions,
 html[data-appearance="dark"] .dashboard-main.inventory-page .inventory-detail-no-reminder {
   color: #cbd8c8;
 }

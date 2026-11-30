@@ -24,6 +24,15 @@ export async function getOwnVerificationStatus(req, res) {
     }
 }
 
+export async function getOwnVerification(req, res) {
+    try {
+        const verification = await verificationService.getOwnVerification(req.user)
+        return res.status(200).json({ success: true, message: "Verification fetched", data: verification })
+    } catch (error) {
+        return handleError(res, error)
+    }
+}
+
 export async function submitVerification(req, res) {
     try {
         const verification = await verificationService.submitVerification(req.body, req.files, req.user)
@@ -99,6 +108,15 @@ export async function rejectVerification(req, res) {
             req.user
         )
         return res.status(200).json({ success: true, message: "Verification rejected", data: result })
+    } catch (error) {
+        return handleError(res, error)
+    }
+}
+
+export async function getVerificationBySsoUser(req, res) {
+    try {
+        const result = await verificationService.getVerificationBySsoUserId(req.params.ssoUserId)
+        return res.status(200).json({ success: true, message: "Verification fetched", data: result })
     } catch (error) {
         return handleError(res, error)
     }

@@ -25,6 +25,15 @@ export async function getConversations(req, res) {
     }
 }
 
+export async function getConversation(req, res) {
+    try {
+        const conversation = await inboxService.getConversation(req.params.id, req.user)
+        return res.status(200).json({ success: true, message: "Conversation fetched", data: conversation })
+    } catch (error) {
+        return handleError(res, error)
+    }
+}
+
 export async function createOrderRequest(req, res) {
     try {
         const conversation = await inboxService.createOrderRequest(req.body, req.user)
@@ -52,6 +61,15 @@ export async function updateOrderStatus(req, res) {
     }
 }
 
+export async function confirmOrderDelivery(req, res) {
+    try {
+        const conversation = await inboxService.confirmOrderDelivery(req.params.id, req.user)
+        return res.status(200).json({ success: true, message: "Order completed", data: conversation })
+    } catch (error) {
+        return handleError(res, error)
+    }
+}
+
 export async function sendMessage(req, res) {
     try {
         const conversation = await messageService.createMessage({
@@ -68,6 +86,15 @@ export async function updateArchive(req, res) {
     try {
         const conversation = await inboxService.setArchived(req.params.id, req.body.archived, req.user)
         return res.status(200).json({ success: true, message: "Conversation updated", data: conversation })
+    } catch (error) {
+        return handleError(res, error)
+    }
+}
+
+export async function getBuyerOrdersForAdmin(req, res) {
+    try {
+        const orders = await inboxService.listBuyerOrdersForAdmin(req.params.id)
+        return res.status(200).json({ success: true, message: "Buyer orders fetched", data: { orders } })
     } catch (error) {
         return handleError(res, error)
     }

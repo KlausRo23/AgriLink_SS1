@@ -99,7 +99,7 @@ export async function getDashboard(req, res) {
                     {
                         $match: {
                             farmerId: owner,
-                            orderStatus: { $in: ["delivered", "completed"] },
+                            orderStatus: "completed",
                             completedAt: { $ne: null }
                         }
                     },

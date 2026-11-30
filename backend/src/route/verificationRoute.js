@@ -6,7 +6,9 @@ import {
     getOwnVerificationStatus,
     getVerificationFile,
     rejectVerification,
-    submitVerification
+    submitVerification,
+    getOwnVerification,
+    getVerificationBySsoUser
 } from "../controller/verificationController.js"
 import { verifyAccessToken } from "../middleware/auth.js"
 import uploadVerificationFiles from "../middleware/uploadVerificationFiles.js"
@@ -39,6 +41,8 @@ router.get("/verification/:id",
     getFarmerVerification
 )
 
+router.get("/me", verifyAccessToken, getOwnVerification)
+
 router.get("/verification/:id/files/:fileType",
     verifyAccessToken,
     authorize(ROLES.SUPERADMIN),
@@ -55,6 +59,12 @@ router.post(
     verifyAccessToken,
     uploadVerificationFiles,
     submitVerification
+)
+
+router.get("/admin/by-sso-user/:ssoUserId",
+verifyAccessToken,
+authorize(ROLES.SUPERADMIN),
+getVerificationBySsoUser
 )
 
 export default router

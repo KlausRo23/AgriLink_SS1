@@ -163,7 +163,7 @@ export async function getAllFarms(query) {
 
     const [farms, total] = await Promise.all([
         Farm.find(filter)
-            .populate("owner", "firstName lastName suffix isVerified")
+            .populate("owner", "firstName lastName suffix isVerified ssoUserId")
             .sort({ createdAt: -1 })
             .skip((page - 1) * limit)
             .limit(limit)
@@ -203,6 +203,22 @@ export async function getPublicFarm(id) {
 
     const verified = await Farm.exists({ _id: id, isVerified: "Verified" })
     if (!verified) throw new AppError("Farm not found", 404)
+
+    return withPhotoUrl(farm)
+}
+
+export async function getFarmBySsoUserId(ssoUserId) {
+    if (typeof ssoUserId !== "string" || !ssoUserId.trim()) {
+        throw new AppError("Invalid user id", 400)
+    }
+
+    const farmer = await Farmer.findOne({ ssoUserId }).select("_id").lean()
+    if (!farmer) throw new AppError("Farmer profile not found", 404)
+
+    const farm = await Farm.findOne({ owner: farmer._id })
+        .populate("owner", "firstName lastName suffix isVerified ssoUserId")
+        .lean()
+    if (!farm) throw new AppError("Farm not found", 404)
 
     return withPhotoUrl(farm)
 }

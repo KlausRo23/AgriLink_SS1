@@ -83,6 +83,15 @@ export async function getAllListing(req, res) {
     }
 }
 
+export async function getListingsBySsoUser(req, res) {
+    try {
+        const result = await listingService.getListingsBySsoUserId(req.params.ssoUserId)
+        return res.status(200).json({ success: true, message: "Listings fetched", data: result })
+    } catch (err) {
+        return handleError(res, err)
+    }
+}
+
 // Includes the care log, even if the farmer hid it from buyers
 export async function getListing(req, res) {
     try {

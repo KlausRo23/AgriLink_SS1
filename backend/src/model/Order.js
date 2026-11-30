@@ -43,6 +43,14 @@ const orderSchema = new mongoose.Schema(
             required: true,
             min: 0
         },
+        completedAt: {
+            type: Date,
+            default: null
+        },
+        buyerConfirmedAt: {
+            type: Date,
+            default: null
+        },
         cost: {
             type: Number,
             required: true

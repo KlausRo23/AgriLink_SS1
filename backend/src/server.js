@@ -24,6 +24,7 @@ import inboxRoute from "./route/inboxRoute.js"
 import messageRoute from "./route/messageRoute.js"
 import orderRoute from "./route/orderRoute.js"
 import historyRoute from "./route/historyRoute.js"
+import notificationRoute from "./route/notificationRoute.js"
 import { globalLimit } from "./middleware/rateLimit.js"
 
 dotenv.config()
@@ -36,15 +37,18 @@ const UPLOADS_ROOT = path.join(process.cwd(), "uploads")
 // blocks images served from :5000 from loading on the :5173 frontend.
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }))
 
-const allowedOrigins = new Set(
-    (process.env.CLIENT_URL || "http://localhost:5173,http://127.0.0.1:5173")
+const allowedOrigins = new Set([
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    ...(process.env.CLIENT_URL || "")
         .split(",")
         .map((origin) => origin.trim())
         .filter(Boolean)
-)
+])
 
 app.use(cors({
-  origin: ["http://localhost:5173", "http://localhost:5174"],
+  origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
@@ -95,6 +99,7 @@ app.use("/api/inbox", inboxRoute)
 app.use("/api/messages", messageRoute)
 app.use("/api/orders", orderRoute)
 app.use("/api/history", historyRoute)
+app.use("/api/notifications", notificationRoute)
 app.use("/api/", listingRoute)
 
 conDB()

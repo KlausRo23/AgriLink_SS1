@@ -179,6 +179,15 @@ export async function getVerificationById(id) {
     return presentVerification(verification)
 }
 
+export async function getVerificationBySsoUserId(ssoUserId) {
+    if (typeof ssoUserId !== "string" || !ssoUserId.trim()) {
+        throw new AppError("Invalid user id", 400)
+    }
+    const verification = await Verification.findOne({ ssoUserId }).lean()
+    if (!verification) throw new AppError("No verification submission found for this farmer", 404)
+    return presentVerification(verification)
+}
+
 export async function getVerificationFile(id, fileType) {
     assertValidId(id)
     if (!["supportingDocuments", "facePhoto"].includes(fileType)) {
@@ -241,4 +250,26 @@ export async function reviewVerification(id, status, rawRemarks, reviewer) {
     await farmer.save()
 
     return presentVerification(reviewedVerification.toObject())
+}
+
+export async function getOwnVerification(requester) {
+    const verification = await Verification.findOne({ ssoUserId: requester.id })
+        .select("firstName middleName lastName suffix Age age rsbsaRegistration status remarks reviewAt createdAt supportingDocuments facePhoto")
+        .lean()
+    if (!verification) throw new AppError("No verification submission found", 404)
+
+    return {
+        firstName: verification.firstName,
+        middleName: verification.middleName,
+        lastName: verification.lastName,
+        suffix: verification.suffix || "",
+        age: verification.Age ?? verification.age ?? null,
+        rsbsaRegistration: verification.rsbsaRegistration,
+        status: verification.status,
+        remarks: verification.remarks || "",
+        submittedAt: verification.createdAt,
+        reviewedAt: verification.reviewAt || null,
+        hasSupportingDocument: Boolean(verification.supportingDocuments),
+        hasFacePhoto: Boolean(verification.facePhoto)
+    }
 }

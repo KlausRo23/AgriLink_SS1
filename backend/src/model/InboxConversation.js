@@ -27,6 +27,10 @@ const inboxConversationSchema = new mongoose.Schema({
         default: "pending"
     },
     completedAt: { type: Date, default: null },
+    buyerConfirmedAt: { type: Date, default: null },
+    buyerConfirmedBy: { type: String, default: null },
+    stockDeductionStartedAt: { type: Date, default: null },
+    stockDeductedAt: { type: Date, default: null },
     archivedFor: { type: [String], default: [] },
     messages: { type: [messageSchema], default: [] }
 }, { timestamps: true })

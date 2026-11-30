@@ -8,16 +8,18 @@ import {
   getAssetUrl,
   getMyFarmProfile,
   getMyFarmerProfile,
+  getMyVerification,
   updateFarmProfile,
   updateFarmerProfile,
   updateUserRegion,
   setAccessToken,
 } from "../api/api"
 import {
-  Check, CircleUserRound, CloudUpload, Edit3, ImagePlus, Leaf, LockKeyhole,
+  Check, ChevronRight, CircleUserRound, CloudUpload, Edit3, ImagePlus, Leaf, LockKeyhole,
   LogOut, Moon, ShieldCheck, Sun,
 } from "lucide-react"
 import LogoutModal from "../component/modal/LogoutModal"
+import VerificationDetailsModal from "../component/modal/VerificationDetailModal"
 import { useAuth } from "../context/useAuth"
 import { useSettings } from "../context/useSettings"
 import { useFormContext } from "../context/useFormContext"
@@ -179,6 +181,10 @@ function SettingPage() {
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState("")
+  const [verificationOpen, setVerificationOpen] = useState(false)
+  const [verificationLoading, setVerificationLoading] = useState(false)
+  const [verificationError, setVerificationError] = useState("")
+  const [verificationData, setVerificationData] = useState(null)
   const [farmPhoto, setFarmPhoto] = useState("")
   const [farmPhotoFile, setFarmPhotoFile] = useState(null)
   const [profilePhoto, setProfilePhoto] = useState("")
@@ -188,6 +194,8 @@ function SettingPage() {
   const farmPhotoInput = useRef(null)
   const farmPhotoUrl = useRef("")
   const savedSettings = useRef(EMPTY_SETTINGS)
+
+  const hasVerificationSubmission = ["pending", "approved", "rejected"].includes(onboardingStatus?.verificationStatus)
 
   const loadSettings = useCallback(async () => {
     setIsLoading(true)
@@ -209,6 +217,32 @@ function SettingPage() {
       setIsLoading(false)
     }
   }, [user])
+
+  const loadVerification = useCallback(async () => {
+    setVerificationLoading(true)
+    setVerificationError("")
+    try {
+      const { data } = await getMyVerification()
+      if (!data?.data) throw new Error("Your verification details could not be loaded.")
+      setVerificationData(data.data)
+    } catch (error) {
+      console.error("Could not load verification:", error)
+      setVerificationData(null)
+      setVerificationError(error.response?.data?.message || error.message || "Could not load your verification details.")
+    } finally {
+      setVerificationLoading(false)
+    }
+  }, [])
+
+  function openVerification() {
+    if (!hasVerificationSubmission) return
+    setVerificationOpen(true)
+    void loadVerification()
+  }
+
+  function closeVerification() {
+    setVerificationOpen(false)
+  }
 
   useEffect(() => {
     if (!discardOpen) return undefined
@@ -731,18 +765,26 @@ function SettingPage() {
                               : "Not submitted"
                       }</span>
                     </div>
-                    <div className="settings-document-row">
-                      <span className="settings-document-icon"><CloudUpload size={15} /></span>
-                      <div>
-                        <strong>RSBSA verification</strong>
-                        <small>
-                          {onboardingStatus?.verificationStatus === "approved" ? "Your farmer verification has been approved."
-                            : onboardingStatus?.verificationStatus === "rejected" ? "Your submission was rejected. Contact support for next steps."
-                              : onboardingStatus?.verificationStatus === "pending" ? "Your documents are being reviewed."
-                                : "No verification submission is on file."}
-                        </small>
-                      </div>
+                  <button
+                    type="button"
+                    className="settings-document-row flex w-full items-center gap-3 rounded-xl text-left transition hover:bg-[rgba(127,127,127,0.1)] active:scale-[0.99] disabled:cursor-default disabled:hover:bg-transparent disabled:active:scale-100"
+                    onClick={openVerification}
+                    disabled={!hasVerificationSubmission}
+                    aria-haspopup="dialog"
+                    aria-label={hasVerificationSubmission ? "View submitted RSBSA verification details" : "No RSBSA verification submitted"}
+                  >
+                    <span className="settings-document-icon"><CloudUpload size={15} /></span>
+                    <div>
+                      <strong>RSBSA verification</strong>
+                      <small>
+                        {onboardingStatus?.verificationStatus === "approved" ? "Your farmer verification has been approved."
+                          : onboardingStatus?.verificationStatus === "rejected" ? "Your submission was rejected. Contact support for next steps."
+                            : onboardingStatus?.verificationStatus === "pending" ? "Your documents are being reviewed."
+                              : "No verification submission is on file."}
+                      </small>
                     </div>
+                    {hasVerificationSubmission && <ChevronRight size={16} className="ml-auto shrink-0 opacity-50" aria-hidden="true" />}
+                  </button>
                   </div>
                 </SettingsCard>
               </>
@@ -766,6 +808,15 @@ function SettingPage() {
           onConfirm={handleLogout}
           loading={loggingOut}
           error={logoutError}
+        />
+      )}
+      {verificationOpen && (
+        <VerificationDetailsModal
+          verification={verificationData}
+          loading={verificationLoading}
+          error={verificationError}
+          onClose={closeVerification}
+          onRetry={() => void loadVerification()}
         />
       )}
       {discardOpen && (

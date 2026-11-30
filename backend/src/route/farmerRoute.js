@@ -13,7 +13,8 @@ import {
     getFarmerProfile,
     getAllFarmerList,
     updateVerification,
-    getPublicProfile
+    getPublicProfile,
+    getFarmerBySsoUser
 } from "../controller/farmerController.js"
 
 const router = express.Router()
@@ -66,5 +67,10 @@ router.delete("/delete/:id",
     verifyAccessToken, 
     checkOwnership, 
     deleteFarmer)
+
+router.get("/admin/by-sso-user/:ssoUserId",
+verifyAccessToken,
+authorize(...ADMIN_ROLES),
+getFarmerBySsoUser)
 
 export default router

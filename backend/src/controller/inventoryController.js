@@ -24,6 +24,15 @@ export async function getAllInventory(req, res) {
     }
 }
 
+export async function getInventoryBySsoUser(req, res) {
+    try {
+        const result = await inventoryService.getInventoryBySsoUserId(req.params.ssoUserId)
+        return res.status(200).json({ success: true, message: "Inventory fetched", data: result })
+    } catch (err) {
+        return handleError(res, err)
+    }
+}
+
 export async function getInventoryDetail(req, res) {
     try {
         const item = await inventoryService.getInventoryById(req.params.id, req.user)

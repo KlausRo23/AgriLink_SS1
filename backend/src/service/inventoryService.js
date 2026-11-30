@@ -3,6 +3,8 @@ import Inventory from "../model/Inventory.js"
 import Archive from "../model/Archive.js"
 import Crop from "../model/Crop.js"
 import History from "../model/History.js"
+import Listing from "../model/Listing.js"
+import InboxConversation from "../model/InboxConversation.js"
 import AppError from "../utils/AppError.js"
 import { validateInventoryInput, parseInventoryListQuery } from "../utils/inventoryValidator.js"
 import { processInventoryPhoto, copyCropPhotoToInventory, deleteInventoryPhoto } from "../utils/imageProcessor.js"
@@ -100,6 +102,19 @@ async function recordInventoryHistory(action, item, previousState, newState = nu
 
 // ---------- Farmer (owner only) ----------
 
+// Admin: list a farmer's inventory using their SSO (SS1) user id
+export async function getInventoryBySsoUserId(ssoUserId) {
+    if (typeof ssoUserId !== "string" || !ssoUserId.trim()) {
+        throw new AppError("Invalid user id", 400)
+    }
+
+    const items = await Inventory.find({ owner: ssoUserId })
+        .sort({ createdAt: -1 })
+        .limit(200)
+        .lean()
+    return { items: items.map(presentInventory) }
+}
+
 export async function getAllInventory(query, requester) {
     const { filter, page, limit, errors, isValid } = parseInventoryListQuery(query)
     if (!isValid) throw new AppError("Invalid query", 400, errors)
@@ -121,7 +136,31 @@ export async function getAllInventory(query, requester) {
 
 export async function getInventoryById(id, requester) {
     const item = await findOwnItemOrFail(id, requester)
-    return presentInventory(item.toObject())
+    const listings = await Listing.find({ owner: requester.id, inventory: item._id }).select("_id").lean()
+    const orders = listings.length
+        ? await InboxConversation.find({
+            farmerId: requester.id,
+            listingId: { $in: listings.map((listing) => listing._id) },
+            $or: [
+                { orderStatus: "completed" },
+                { orderStatus: "delivered", stockDeductedAt: { $ne: null } }
+            ]
+        })
+            .select("quantity unit orderId completedAt stockDeductedAt")
+            .sort({ completedAt: 1, stockDeductedAt: 1, _id: 1 })
+            .lean()
+        : []
+
+    return {
+        ...presentInventory(item.toObject()),
+        deductions: orders.map((order) => ({
+            id: String(order._id),
+            quantity: order.quantity,
+            unit: order.unit,
+            orderReference: String(order.orderId || order._id),
+            createdAt: order.completedAt || order.stockDeductedAt || null
+        }))
+    }
 }
 
 // Manual entry (supplies, or crop stock that didn't come from a harvest)

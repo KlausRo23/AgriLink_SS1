@@ -2,14 +2,8 @@ import mongoose from "mongoose";
 
 const notificationSchema = new mongoose.Schema({
   recipient: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
+    type: String,
     required: true
-  },
-
-  sender: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User"
   },
 
   type: {
@@ -20,7 +14,7 @@ const notificationSchema = new mongoose.Schema({
 
   referenceModel: {
     type: String,
-    enum: ["Reminder", "Message", "Listing", "Order"],
+    enum: ["Reminder", "Message", "Listing", "Order", "InboxConversation"],
     required: true
   },
 
@@ -30,12 +24,35 @@ const notificationSchema = new mongoose.Schema({
     refPath: "referenceModel"
   },
 
+  eventKey: {
+    type: String,
+    required: true
+  },
+
+  title: {
+    type: String,
+    required: true,
+    maxlength: 120
+  },
+
+  message: {
+    type: String,
+    required: true,
+    maxlength: 500
+  },
+
   isRead: {
     type: Boolean,
     default: false
   }
 
 }, { timestamps: true });
+
+notificationSchema.index({ recipient: 1, createdAt: -1 })
+notificationSchema.index(
+  { recipient: 1, eventKey: 1 },
+  { unique: true, partialFilterExpression: { eventKey: { $type: "string" } } }
+)
 
 const Notification = mongoose.model("Notification", notificationSchema);
 

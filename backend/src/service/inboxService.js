@@ -6,9 +6,11 @@ import Farmer from "../model/Farmer.js"
 import Farm from "../model/Farm.js"
 import User from "../model/User.js"
 import Order from "../model/Order.js"
+import Notification from "../model/Notification.js"
 import AppError from "../utils/AppError.js"
 
-const ORDER_STATUSES = ["confirmed", "preparing", "ready", "delivered", "cancelled"]
+const ORDER_STATUSES = ["confirmed", "preparing", "ready", "delivered", "completed", "cancelled"]
+const FINAL_ORDER_STATUSES = new Set(["completed"])
 const text = (value, maxLength, field, { required = false } = {}) => {
     if (value === undefined || value === null) {
         if (required) throw new AppError(`${field} is required`, 400)
@@ -71,6 +73,7 @@ export function presentConversation(conversation, requester) {
         subtotal: conversation.subtotal,
         orderStatus: conversation.orderStatus,
         completedAt: conversation.completedAt,
+        buyerConfirmedAt: conversation.buyerConfirmedAt,
         archived,
         orderId: conversation.orderId ? String(conversation.orderId) : null,
         deliveryMethod: conversation.deliveryMethod,
@@ -88,6 +91,11 @@ export async function listConversations(requester) {
         $or: [{ farmerId: requester.id }, { buyerId: requester.id }]
     }).sort({ updatedAt: -1 }).limit(100).lean()
     return conversations.map((conversation) => presentConversation(conversation, requester))
+}
+
+export async function getConversation(id, requester) {
+    const conversation = await findParticipantConversation(id, requester)
+    return presentConversation(conversation, requester)
 }
 
 export async function createOrderRequest(body = {}, requester) {
@@ -173,20 +181,338 @@ export async function updateRequest(id, action, requester) {
     return presentConversation(conversation, requester)
 }
 
-export async function updateOrderStatus(id, orderStatus, requester) {
-    if (requester.role !== "farmer") throw new AppError("Only the farmer can update order status", 403)
+async function decreaseOrderStock(conversation) {
+    const listing = await Listing.findOne({
+        _id: conversation.listingId,
+        owner: conversation.farmerId
+    }).select("_id inventory stock").lean()
+    if (!listing) throw new AppError("The listing for this order is no longer available", 409)
+
+    const inventory = await Inventory.findOne({
+        _id: listing.inventory,
+        owner: conversation.farmerId
+    }).select("_id quantity").lean()
+    if (!inventory) throw new AppError("The inventory item for this order is no longer available", 409)
+
+    const quantity = conversation.quantity
+    const inventoryUpdate = await Inventory.updateOne(
+        { _id: inventory._id, owner: conversation.farmerId, quantity: { $gte: quantity } },
+        { $inc: { quantity: -quantity } }
+    )
+    if (!inventoryUpdate.modifiedCount) {
+        throw new AppError("Not enough inventory remains to complete this order", 409)
+    }
+
+    try {
+        const listingUpdate = await Listing.updateOne(
+            { _id: listing._id, owner: conversation.farmerId, stock: { $gte: quantity } },
+            { $inc: { stock: -quantity } }
+        )
+        if (!listingUpdate.modifiedCount) {
+            throw new AppError("Not enough listing stock remains to complete this order", 409)
+        }
+    } catch (error) {
+        try {
+            const restored = await Inventory.updateOne(
+                { _id: inventory._id, owner: conversation.farmerId },
+                { $inc: { quantity } }
+            )
+            if (!restored.modifiedCount) throw new Error("Inventory rollback did not update a record")
+        } catch (rollbackError) {
+            console.error("Order inventory rollback failed:", rollbackError)
+            throw new AppError("Could not complete the order and inventory rollback was incomplete. Please contact support.", 500)
+        }
+        throw error
+    }
+
+    return { listingId: listing._id, inventoryId: inventory._id, owner: conversation.farmerId, quantity }
+}
+
+async function restoreOrderStock(stock) {
+    const [inventoryResult, listingResult] = await Promise.all([
+        Inventory.updateOne(
+            { _id: stock.inventoryId, owner: stock.owner },
+            { $inc: { quantity: stock.quantity } }
+        ),
+        Listing.updateOne(
+            { _id: stock.listingId, owner: stock.owner },
+            { $inc: { stock: stock.quantity } }
+        )
+    ])
+    if (!inventoryResult.modifiedCount || !listingResult.modifiedCount) {
+        throw new Error("Order stock rollback did not update both records")
+    }
+}
+
+async function ensureOrderNotifications(conversation, orderStatus) {
+    const eventKey = `order-${orderStatus}:${conversation._id}`
+    const delivered = orderStatus === "delivered"
+    const title = delivered ? "Order delivered - confirmation needed" : "Order completed"
+    const recipients = [
+        {
+            recipient: conversation.farmerId,
+            message: delivered
+                ? conversation.stockDeductedAt
+                    ? `The order for ${conversation.quantity} ${conversation.unit} of ${conversation.listingName} is waiting for buyer confirmation. Inventory was adjusted before buyer confirmation was enabled.`
+                    : `The order for ${conversation.quantity} ${conversation.unit} of ${conversation.listingName} was delivered. Inventory will be reduced after the buyer confirms receipt.`
+                : `The buyer confirmed receipt of ${conversation.quantity} ${conversation.unit} of ${conversation.listingName}. Inventory and listing stock were reduced.`
+        },
+        {
+            recipient: conversation.buyerId,
+            message: delivered
+                ? `The farmer marked your order for ${conversation.quantity} ${conversation.unit} of ${conversation.listingName} as delivered. Confirm receipt to complete the order.`
+                : `You confirmed receipt of ${conversation.quantity} ${conversation.unit} of ${conversation.listingName}. The order is complete.`
+        }
+    ]
+    const uniqueRecipients = [...new Map(recipients.map((item) => [item.recipient, item])).values()]
+
+    try {
+        await Notification.bulkWrite(uniqueRecipients.map((notification) => ({
+            updateOne: {
+                filter: { recipient: notification.recipient, eventKey },
+                update: {
+                    $setOnInsert: {
+                        ...notification,
+                        type: "ORDER",
+                        referenceModel: "InboxConversation",
+                        referenceId: conversation._id,
+                        eventKey,
+                        title
+                    }
+                },
+                upsert: true
+            }
+        })))
+    } catch (error) {
+        if (error.code !== 11000) throw error
+        const savedCount = await Notification.countDocuments({
+            recipient: { $in: uniqueRecipients.map(({ recipient }) => recipient) },
+            eventKey
+        })
+        if (savedCount !== uniqueRecipients.length) throw error
+    }
+}
+
+async function changeOrderStatus(id, orderStatus, requester, buyerConfirmation = false) {
+    if (buyerConfirmation && requester.role !== "buyer") {
+        throw new AppError("Only the buyer can confirm delivery", 403)
+    }
+    if (!buyerConfirmation && requester.role !== "farmer") {
+        throw new AppError("Only the farmer can update order status", 403)
+    }
     if (!ORDER_STATUSES.includes(orderStatus)) throw new AppError("Invalid order status", 400)
     const conversation = await findParticipantConversation(id, requester)
-    if (conversation.farmerId !== requester.id) throw new AppError("Only the farmer can update this order", 403)
+    if (buyerConfirmation) {
+        if (conversation.buyerId !== requester.id) throw new AppError("Only the buyer can confirm this order", 403)
+    } else if (conversation.farmerId !== requester.id) {
+        throw new AppError("Only the farmer can update this order", 403)
+    }
     if (conversation.status !== "active") throw new AppError("Only active orders can be updated", 409)
-    conversation.orderStatus = orderStatus
-    conversation.completedAt = orderStatus === "delivered" ? new Date() : null
-    await conversation.save()
-    await Order.updateOne(
-        { conversation: conversation._id },
-        { status: orderStatus }
+
+    const currentStatus = conversation.orderStatus || "pending"
+    if (buyerConfirmation) {
+        if (orderStatus !== "completed") throw new AppError("Invalid buyer confirmation action", 400)
+        if (FINAL_ORDER_STATUSES.has(currentStatus)) {
+            if (conversation.stockDeductedAt) await ensureOrderNotifications(conversation, "completed")
+            if (conversation.stockDeductionStartedAt) {
+                await InboxConversation.updateOne(
+                    { _id: conversation._id, stockDeductedAt: conversation.stockDeductedAt },
+                    { $unset: { stockDeductionStartedAt: 1 } }
+                )
+            }
+            return presentConversation(conversation, requester)
+        }
+        if (currentStatus !== "delivered") {
+            throw new AppError("Only delivered orders can be confirmed", 409)
+        }
+    } else {
+        if (FINAL_ORDER_STATUSES.has(currentStatus) || currentStatus === "cancelled") {
+            throw new AppError("A completed or cancelled order cannot be changed", 409)
+        }
+        if (currentStatus === "delivered") {
+            if (orderStatus !== "delivered") {
+                throw new AppError("This delivered order is waiting for buyer confirmation", 409)
+            }
+            if (conversation.completedAt || conversation.buyerConfirmedAt) {
+                conversation.completedAt = null
+                conversation.buyerConfirmedAt = null
+                conversation.buyerConfirmedBy = null
+                await conversation.save()
+            }
+            await Order.updateOne(
+                { conversation: conversation._id },
+                { $set: { status: "delivered", completedAt: null, buyerConfirmedAt: null } }
+            )
+            await ensureOrderNotifications(conversation, "delivered")
+            return presentConversation(conversation, requester)
+        }
+        if (orderStatus === "completed") {
+            throw new AppError("Only the buyer can confirm delivery", 403)
+        }
+        if (orderStatus === "delivered") {
+            conversation.orderStatus = "delivered"
+            conversation.completedAt = null
+            conversation.buyerConfirmedAt = null
+            conversation.buyerConfirmedBy = null
+            await conversation.save()
+            await Order.updateOne(
+                { conversation: conversation._id },
+                { $set: { status: "delivered", completedAt: null, buyerConfirmedAt: null } }
+            )
+            await ensureOrderNotifications(conversation, "delivered")
+            return presentConversation(conversation, requester)
+        }
+
+        conversation.orderStatus = orderStatus
+        conversation.completedAt = null
+        await conversation.save()
+        await Order.updateOne(
+            { conversation: conversation._id },
+            { $set: { status: orderStatus } }
+        )
+        return presentConversation(conversation, requester)
+    }
+
+    if (conversation.stockDeductionStartedAt) {
+        throw new AppError("This order's completion is already in progress", 409)
+    }
+
+    const previousCompletedAt = conversation.completedAt
+    const previousBuyerConfirmedAt = conversation.buyerConfirmedAt
+    const previousBuyerConfirmedBy = conversation.buyerConfirmedBy
+    const stockAlreadyDeducted = Boolean(conversation.stockDeductedAt)
+    const startedAt = new Date()
+    const claim = await InboxConversation.findOneAndUpdate(
+        {
+            _id: conversation._id,
+            buyerId: requester.id,
+            status: "active",
+            orderStatus: "delivered",
+            stockDeductionStartedAt: null
+        },
+        { $set: { stockDeductionStartedAt: startedAt } },
+        { new: true }
     )
-    return presentConversation(conversation, requester)
+    if (!claim) throw new AppError("This delivery is already being confirmed. Refresh and try again.", 409)
+
+    let stock
+    let conversationCommitted = false
+    let orderCommitted = false
+    const completedAt = new Date()
+    const eventKey = `order-completed:${conversation._id}`
+    try {
+        if (!stockAlreadyDeducted) stock = await decreaseOrderStock(conversation)
+
+        const updatedConversation = await InboxConversation.updateOne(
+            {
+                _id: conversation._id,
+                buyerId: requester.id,
+                status: "active",
+                orderStatus: "delivered",
+                stockDeductionStartedAt: startedAt
+            },
+            {
+                $set: {
+                    orderStatus: "completed",
+                    completedAt,
+                    buyerConfirmedAt: completedAt,
+                    buyerConfirmedBy: requester.id,
+                    ...(!stockAlreadyDeducted && { stockDeductedAt: completedAt })
+                }
+            }
+        )
+        if (!updatedConversation.modifiedCount) {
+            throw new AppError("Could not finalize the order status", 409)
+        }
+        conversationCommitted = true
+
+        if (conversation.orderId) {
+            const updatedOrder = await Order.updateOne(
+                { _id: conversation.orderId, conversation: conversation._id, status: "delivered" },
+                { $set: { status: "completed", completedAt, buyerConfirmedAt: completedAt } }
+            )
+            if (!updatedOrder.matchedCount) {
+                throw new AppError("The order record could not be found", 409)
+            }
+            orderCommitted = true
+        }
+
+        const finalized = await InboxConversation.findById(conversation._id).lean()
+        await ensureOrderNotifications(finalized, orderStatus)
+
+        const unlocked = await InboxConversation.updateOne(
+            { _id: conversation._id, stockDeductionStartedAt: startedAt },
+            { $unset: { stockDeductionStartedAt: 1 } }
+        )
+        if (!unlocked.modifiedCount) throw new Error("Could not clear the order inventory lock")
+
+        return presentConversation({ ...finalized, stockDeductionStartedAt: null }, requester)
+    } catch (error) {
+        const rollbackErrors = []
+        async function rollback(action) {
+            try {
+                await action()
+            } catch (rollbackError) {
+                rollbackErrors.push(rollbackError)
+            }
+        }
+
+        if (orderCommitted) {
+            await rollback(async () => {
+                const restoredOrder = await Order.updateOne(
+                    { _id: conversation.orderId, conversation: conversation._id, status: orderStatus },
+                    { $set: { status: "delivered", completedAt: null, buyerConfirmedAt: null } }
+                )
+                if (!restoredOrder.matchedCount) throw new Error("Could not restore the order status")
+            })
+        }
+        if (conversationCommitted) {
+            await rollback(async () => {
+                await InboxConversation.updateOne(
+                    {
+                        _id: conversation._id,
+                        buyerId: requester.id,
+                        status: "active",
+                        orderStatus: "completed",
+                        stockDeductionStartedAt: startedAt,
+                        ...(!stockAlreadyDeducted && { stockDeductedAt: completedAt })
+                    },
+                    {
+                        $set: {
+                            orderStatus: "delivered",
+                            completedAt: previousCompletedAt,
+                            buyerConfirmedAt: previousBuyerConfirmedAt,
+                            buyerConfirmedBy: previousBuyerConfirmedBy
+                        },
+                        ...(!stockAlreadyDeducted && { $unset: { stockDeductedAt: 1 } })
+                    }
+                )
+            })
+        }
+        if (stock) await rollback(() => restoreOrderStock(stock))
+        await rollback(async () => {
+            await Notification.deleteMany({ referenceId: conversation._id, eventKey })
+        })
+        await rollback(async () => {
+            await InboxConversation.updateOne(
+                { _id: conversation._id, stockDeductionStartedAt: startedAt },
+                { $unset: { stockDeductionStartedAt: 1 } }
+            )
+        })
+        if (rollbackErrors.length) {
+            console.error("Order completion rollback failed:", rollbackErrors)
+            throw new AppError("Could not complete the order and rollback was incomplete. Please contact support.", 500)
+        }
+        throw error
+    }
+}
+
+export function updateOrderStatus(id, orderStatus, requester) {
+    return changeOrderStatus(id, orderStatus, requester)
+}
+
+export function confirmOrderDelivery(id, requester) {
+    return changeOrderStatus(id, "completed", requester, true)
 }
 
 export async function addMessage(id, body, requester) {
@@ -205,4 +531,26 @@ export async function setArchived(id, archived, requester) {
     else conversation.archivedFor.pull(requester.id)
     await conversation.save()
     return presentConversation(conversation, requester)
+}
+
+export async function listBuyerOrdersForAdmin(buyerId) {
+    if (typeof buyerId !== "string" || !buyerId.trim()) {
+        throw new AppError("Invalid buyer id", 400)
+    }
+
+    const conversations = await InboxConversation.find({ buyerId })
+        .sort({ createdAt: -1 })
+        .limit(200)
+        .select("listingName quantity unit subtotal orderStatus farmerName farmName createdAt completedAt")
+        .lean()
+
+    return conversations.map((item) => ({
+        _id: String(item._id),
+        status: item.orderStatus || "pending",
+        seller: { name: item.farmName || item.farmerName },
+        items: [{ name: item.listingName, quantity: item.quantity, unit: item.unit }],
+        totalAmount: item.subtotal,
+        createdAt: item.createdAt,
+        completedAt: item.completedAt,
+    }))
 }

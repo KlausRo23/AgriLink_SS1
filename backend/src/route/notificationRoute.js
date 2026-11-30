@@ -1,21 +1,16 @@
 import express from "express"
-import { verifyAccessToken } from "../middleware/auth"
+import { verifyAccessToken } from "../middleware/auth.js"
+import {
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead
+} from "../controller/notificationController.js"
 
 const router = express.Router()
 
-router.get("/",
-    verifyAccessToken,
-    getAllNotification
-)
+router.use(verifyAccessToken)
+router.get("/", getNotifications)
+router.patch("/read-all", markAllNotificationsRead)
+router.patch("/:id/read", markNotificationRead)
 
-router.get("/:id",
-    verifyAccessToken,
-    getNotification
-)
-
-router.delete("/delete-notif/:id",
-    verifyAccessToken,
-    deleteNotification
-)
-
-export default Router
+export default router

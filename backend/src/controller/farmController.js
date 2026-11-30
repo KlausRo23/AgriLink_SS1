@@ -101,3 +101,12 @@ export async function getPublicFarm(req, res) {
         return handleError(res, err)
     }
 }
+
+export async function getFarmBySsoUser(req, res) {
+    try {
+        const farm = await farmService.getFarmBySsoUserId(req.params.ssoUserId)
+        return res.status(200).json({ success: true, message: "Farm fetched", data: farm })
+    } catch (err) {
+        return handleError(res, err)
+    }
+}

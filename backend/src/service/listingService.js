@@ -330,6 +330,19 @@ export async function getAllListings(query) {
     return { listings: await attachSellers(presented, { hideOwner: false }), pagination }
 }
 
+// Admin (read-only): the farmer's listings that an admin has approved
+export async function getListingsBySsoUserId(ssoUserId) {
+    if (typeof ssoUserId !== "string" || !ssoUserId.trim()) {
+        throw new AppError("Invalid user id", 400)
+    }
+    const rows = await Listing.find({ owner: ssoUserId, status: LISTING_STATUS.APPROVED })
+        .populate(POPULATE_INVENTORY)
+        .sort({ createdAt: -1 })
+        .limit(200)
+        .lean()
+    return { listings: rows.map((listing) => presentListing(listing, { withQuantity: true })) }
+}
+
 // Admins always see the care log, even if the farmer hid it from buyers, so they can check it during review
 export async function getListingForAdmin(id) {
     assertValidId(id)
@@ -388,7 +401,10 @@ export async function returnListing(id, rawNote, admin) {
 // Approved listings whose inventory still exists and hasn't expired
 const isSellable = (listing) => {
     const inv = listing.inventory
-    return Boolean(inv && typeof inv === "object" && "quantity" in inv) && !isExpired(inv)
+    return listing.stock > 0
+        && Boolean(inv && typeof inv === "object" && "quantity" in inv)
+        && inv.quantity > 0
+        && !isExpired(inv)
 }
 
 export async function getMarketplace(query) {

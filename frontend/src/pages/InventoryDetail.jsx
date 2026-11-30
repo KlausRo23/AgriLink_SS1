@@ -23,6 +23,23 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("en-PH", { month: "long", day: "numeric", year: "numeric" }).format(date)
 }
 
+function formatTimelineDate(value) {
+  if (!value) return "Date unavailable"
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return "Date unavailable"
+  return new Intl.DateTimeFormat("en-PH", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date)
+}
+
+function formatQuantity(value) {
+  return new Intl.NumberFormat("en-PH", { maximumFractionDigits: 2 }).format(value)
+}
+
 function getReminder(itemId) {
   try {
     const reminders = JSON.parse(window.localStorage.getItem(REMINDERS_STORAGE_KEY) || "{}")
@@ -163,10 +180,26 @@ function InventoryDetail() {
           <section className="inventory-detail-panel">
             <div className="inventory-detail-panel-heading">
               <span><CalendarDays size={17} aria-hidden="true" /></span>
-              <div><h2>Item timeline</h2><p>Important dates for this inventory item</p></div>
+              <div><h2>Item timeline</h2><p>Important dates and stock changes for this item</p></div>
             </div>
             <div className="inventory-detail-timeline">
               <div><span className="inventory-detail-timeline-dot" /><span><strong>{item.category === "supply" ? "Received" : "Harvested"}</strong><time>{formatDate(item.harvestDate)}</time></span></div>
+              {(!item.deductions || item.deductions.length === 0) && (
+                <p className="inventory-detail-no-deductions">No order stock deductions recorded.</p>
+              )}
+              {(item.deductions || []).map((deduction) => (
+                <div key={deduction.id}>
+                  <span className="inventory-detail-timeline-dot" />
+                  <span>
+                    <strong>Order stock deducted</strong>
+                    <time dateTime={deduction.createdAt}>{formatTimelineDate(deduction.createdAt)}</time>
+                    <small>
+                      {formatQuantity(deduction.quantity)} {deduction.unit} deducted
+                      {deduction.orderReference ? ` · Order ${deduction.orderReference.slice(-6)}` : ""}
+                    </small>
+                  </span>
+                </div>
+              ))}
               <div><span className="inventory-detail-timeline-dot is-current" /><span><strong>Current stock</strong><time>{item.quantity} {item.unit} available</time></span></div>
             </div>
           </section>

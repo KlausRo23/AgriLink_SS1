@@ -12,6 +12,7 @@ import {
     resubmitListing,
     deleteListing,
     getAllListing,
+    getListingsBySsoUser,
     getListing,
     approveListing,
     rejectListing,
@@ -25,6 +26,9 @@ const router = express.Router()
 //SuperAdmin and Admin Route
 router.get("/admin/listings",
     verifyAccessToken, authorize(...ADMIN_ROLES), getAllListing)
+
+router.get("/admin/by-sso-user/:ssoUserId",
+    verifyAccessToken, authorize(...ADMIN_ROLES), getListingsBySsoUser)
 
 router.get("/admin/listing-detail/:id",
     verifyAccessToken, authorize(...ADMIN_ROLES), getListing)

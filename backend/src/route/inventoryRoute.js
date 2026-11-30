@@ -1,10 +1,13 @@
 import express from "express"
 import { verifyAccessToken } from "../middleware/auth.js"
 import isFarmer from "../middleware/isFarmer.js"
+import authorize from "../middleware/verifyRoles.js"
 import checkInventoryOwnership from "../middleware/checkInventoryOwnership.js"
 import uploadCropPhoto from "../middleware/uploadCropPhoto.js"
+import { ADMIN_ROLES } from "../constant/roles.js"
 import {
     getAllInventory,
+    getInventoryBySsoUser,
     getInventoryDetail,
     createInventory,
     editInventory,
@@ -18,6 +21,9 @@ const router = express.Router()
 
 router.get("/",
     verifyAccessToken, isFarmer, getAllInventory)
+
+router.get("/admin/by-sso-user/:ssoUserId",
+    verifyAccessToken, authorize(...ADMIN_ROLES), getInventoryBySsoUser)
 
 router.get("/:id",
     verifyAccessToken, isFarmer, checkInventoryOwnership, getInventoryDetail)

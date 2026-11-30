@@ -6,8 +6,10 @@ import {
 import { useLocation } from "react-router-dom"
 import toast from "react-hot-toast"
 import {
-  getInboxConversations,
   cancelOrder,
+  confirmInboxDelivery,
+  getInboxConversation,
+  getInboxConversations,
   respondToInboxRequest,
   sendInboxMessage,
   setInboxArchived,
@@ -31,7 +33,8 @@ function getInitials(name = "") {
 }
 
 function getOrderStatusLabel(status) {
-  if (status === "completed") return "Delivered"
+  if (status === "delivered") return "Delivered - awaiting confirmation"
+  if (status === "completed") return "Completed"
   return ORDER_STATUSES.find((item) => item.value === status)?.label || "Pending"
 }
 
@@ -65,6 +68,7 @@ function InboxPage() {
   const [threads, setThreads] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
+  const [refreshError, setRefreshError] = useState("")
   const [saving, setSaving] = useState(false)
   const [selectedId, setSelectedId] = useState(() => location.state?.threadId || null)
   const [filter, setFilter] = useState("all")
@@ -111,6 +115,39 @@ function InboxPage() {
     })
     return () => { active = false }
   }, [loadInbox])
+
+  useEffect(() => {
+    if (loading || saving || !selectedId) return undefined
+
+    let active = true
+    let requestInProgress = false
+    async function refreshInbox() {
+      if (document.visibilityState !== "visible" || requestInProgress) return
+      requestInProgress = true
+      try {
+        const { data } = await getInboxConversation(selectedId)
+        if (data?.data?.id !== selectedId) throw new Error("The inbox response has an invalid format.")
+        if (active) {
+          setThreads((current) => current.map((thread) => thread.id === selectedId ? data.data : thread))
+          setRefreshError("")
+        }
+      } catch (error) {
+        if (active) {
+          setRefreshError(error.response?.data?.message || error.message || "Could not refresh your inbox.")
+        }
+      } finally {
+        requestInProgress = false
+      }
+    }
+
+    const intervalId = window.setInterval(() => {
+      void refreshInbox()
+    }, 3000)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+    }
+  }, [loading, saving, selectedId])
 
   useEffect(() => {
     if (!buyerDialogOpen && !orderDetailsDialogOpen && !pendingOrderStatus && !pendingRequestAction) return undefined
@@ -199,6 +236,13 @@ function InboxPage() {
     if (updated) toast.success(`Order status changed to ${getOrderStatusLabel(orderStatus).toLowerCase()}.`)
     if (updated && ["delivered", "completed"].includes(orderStatus)) setFilter("delivered")
     else if (updated && filter === "delivered") setFilter("active-orders")
+  }
+
+  async function confirmDeliveryReceived() {
+    if (!selectedThread || selectedThread.isFarmer || selectedThread.orderStatus !== "delivered") return
+    if (!window.confirm("Confirm that you received this order? This will complete the order and update inventory.")) return
+    const updated = await mutateThread(() => confirmInboxDelivery(selectedThread.id))
+    if (updated) toast.success("Receipt confirmed. The order is complete.")
   }
 
   async function confirmRequestAction() {
@@ -423,7 +467,20 @@ function InboxPage() {
                             {selectedThread.orderId && ["confirmed", "preparing"].includes(selectedThread.orderStatus) && (
                               <button type="button" onClick={cancelSelectedOrder} disabled={saving}>Cancel order</button>
                             )}
+                            {selectedThread.orderStatus === "delivered" && (
+                              <button
+                                type="button"
+                                className="inbox-confirm-delivery-button"
+                                onClick={confirmDeliveryReceived}
+                                disabled={saving}
+                              >
+                                Confirm received
+                              </button>
+                            )}
                           </div>
+                          {selectedThread.orderStatus === "delivered" && (
+                            <small>Confirm receipt to complete the order and update inventory.</small>
+                          )}
                         </div>
                       )}
                       {selectedThread.listingName && selectedThread.quantity > 0 && selectedThread.isFarmer && (
@@ -433,19 +490,27 @@ function InboxPage() {
                             <span className={`inbox-order-status-badge is-${getEditableOrderStatus(selectedThread.orderStatus)}`}>
                               {getOrderStatusLabel(selectedThread.orderStatus)}
                             </span>
-                            <select
-                              id="order-status"
-                              value={getEditableOrderStatus(selectedThread.orderStatus)}
-                              onChange={(event) => requestOrderStatusChange(event.target.value)}
-                              aria-label="Update order status"
-                              disabled={saving}
-                            >
-                              {ORDER_STATUSES.map((status) => (
-                                <option key={status.value} value={status.value}>{status.label}</option>
-                              ))}
-                            </select>
+                            {!["delivered", "completed", "cancelled"].includes(selectedThread.orderStatus) && (
+                              <select
+                                id="order-status"
+                                value={getEditableOrderStatus(selectedThread.orderStatus)}
+                                onChange={(event) => requestOrderStatusChange(event.target.value)}
+                                aria-label="Update order status"
+                                disabled={saving}
+                              >
+                                {ORDER_STATUSES.map((status) => (
+                                  <option key={status.value} value={status.value}>{status.label}</option>
+                                ))}
+                              </select>
+                            )}
                           </div>
-                          <small>Manually update this order as it moves through fulfillment.</small>
+                          {selectedThread.orderStatus === "delivered"
+                            ? <small>Waiting for the buyer to confirm receipt. Inventory will update after confirmation.</small>
+                            : selectedThread.orderStatus === "completed"
+                              ? <small>The buyer confirmed receipt. Inventory and listing stock have been updated.</small>
+                              : !["cancelled"].includes(selectedThread.orderStatus)
+                                ? <small>Manually update this order as it moves through fulfillment.</small>
+                                : null}
                         </div>
                       )}
                       <div className="inbox-messages" aria-live="polite">
@@ -474,7 +539,7 @@ function InboxPage() {
           </section>
         </div>
 
-        {notice && <p className="inbox-notice" role="status">{notice}</p>}
+        {(notice || refreshError) && <p className="inbox-notice" role="status">{notice || `Inbox refresh failed: ${refreshError}`}</p>}
         <p className="inbox-disclaimer">Order requests, messages, and status updates are synced to your AgriLink account.</p>
       </div>
 

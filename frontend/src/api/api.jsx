@@ -158,6 +158,10 @@ export function submitFarmerVerification(formData) {
   return api.post("/verification/submit-verification", formData)
 }
 
+export function getMyVerification() {
+  return api.get("/verification/me")
+}
+
 export function getInventory(params = {}) {
   return api.get("/inventory", { params })
 }
@@ -214,6 +218,22 @@ export function getInboxConversations() {
   return api.get("/inbox")
 }
 
+export function getInboxConversation(id) {
+  return api.get(`/inbox/${id}`)
+}
+
+export function getNotifications() {
+  return api.get("/notifications")
+}
+
+export function markNotificationRead(id) {
+  return api.patch(`/notifications/${id}/read`)
+}
+
+export function markAllNotificationsRead() {
+  return api.patch("/notifications/read-all")
+}
+
 export function createInboxOrderRequest(request) {
   return api.post("/inbox/order-requests", request)
 }
@@ -240,6 +260,10 @@ export function respondToInboxRequest(id, action) {
 
 export function updateInboxOrderStatus(id, orderStatus) {
   return api.patch(`/inbox/${id}/order-status`, { orderStatus })
+}
+
+export function confirmInboxDelivery(id) {
+  return api.patch(`/inbox/${id}/confirm-delivery`)
 }
 
 export function sendInboxMessage(id, text) {

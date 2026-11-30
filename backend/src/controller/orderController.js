@@ -56,3 +56,25 @@ export const updateOrder = async (req, res) => {
     handleError(res, err)
   }
 }
+
+export const confirmDeliveredOrder = async (req, res) => {
+  try {
+    const result = await orderService.confirmDeliveredOrder(req.params.id, req.user)
+    res.status(200).json({ success: true, message: "Order completed", data: result })
+  } catch (err) {
+    handleError(res, err)
+  }
+}
+
+export const getOrdersByFarmer = async (req, res) => {
+  try {
+    const result = await orderService.findOrdersByFarmerSsoUserId(req.params.ssoUserId)
+    return res.status(200).json({ success: true, message: "Orders fetched", data: result })
+  } catch (err) {
+    if (err instanceof orderService.OrderError) {
+      return res.status(err.statusCode).json({ success: false, message: err.message, data: null })
+    }
+    console.error("Order controller error:", err)
+    return res.status(500).json({ success: false, message: "Internal server error", data: null })
+  }
+}

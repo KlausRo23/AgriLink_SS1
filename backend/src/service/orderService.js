@@ -120,3 +120,42 @@ export const cancelOrder = async (id, customer) => {
   const existing = await findOrderById(id, customer) // throws 404 if missing
   throw new OrderError(`Cannot cancel an order that is ${existing.status}`, 409)
 }
+
+export const confirmDeliveredOrder = async (id, requester) => {
+  if (requester.role !== "buyer") {
+    throw new OrderError("Only the buyer can confirm delivery", 403)
+  }
+  const order = await findOrderById(id, requester.id)
+  if (!order.conversation) throw new OrderError("Order conversation not found", 409)
+
+  const conversation = await inboxService.confirmOrderDelivery(String(order.conversation), requester)
+  const updatedOrder = await Order.findById(order._id)
+  return { order: updatedOrder, conversation }
+}
+
+// Admin: orders received by a farmer, found via the farmer's SSO (SS1) user id
+export const findOrdersByFarmerSsoUserId = async (ssoUserId) => {
+  if (typeof ssoUserId !== "string" || !ssoUserId.trim()) {
+    throw new OrderError("Invalid user id", 400)
+  }
+
+  const conversations = await InboxConversation.find({ farmerId: String(ssoUserId) })
+    .sort({ createdAt: -1 })
+    .limit(500)
+    .lean()
+
+  const orders = conversations.map((conversation) => ({
+    _id: conversation.orderId || conversation._id,
+    conversation: conversation._id,
+    listingId: conversation.listingId,
+    listingName: conversation.listingName,
+    buyerId: conversation.buyerId,
+    status: conversation.orderStatus || "pending",
+    quantity: conversation.quantity,
+    cost: conversation.subtotal,
+    date: conversation.createdAt,
+    completedAt: conversation.completedAt,
+  }))
+
+  return { orders }
+}
