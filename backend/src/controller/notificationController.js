@@ -38,3 +38,12 @@ export async function markAllNotificationsRead(req, res) {
         return handleError(res, error)
     }
 }
+
+export async function receiveSystemNotification(req, res) {
+    try {
+        await notificationService.createSystemNotification(req.body)
+        return res.status(201).json({ success: true, message: "Notification saved", data: null })
+    } catch (error) {
+        return handleError(res, error)
+    }
+}

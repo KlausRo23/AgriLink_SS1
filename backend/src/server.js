@@ -25,6 +25,8 @@ import messageRoute from "./route/messageRoute.js"
 import orderRoute from "./route/orderRoute.js"
 import historyRoute from "./route/historyRoute.js"
 import notificationRoute from "./route/notificationRoute.js"
+import internalRoute from "./route/internalRoute.js"
+import adminActivityRoute from "./route/adminActivityRoute.js"
 import { globalLimit } from "./middleware/rateLimit.js"
 
 dotenv.config()
@@ -100,6 +102,8 @@ app.use("/api/messages", messageRoute)
 app.use("/api/orders", orderRoute)
 app.use("/api/history", historyRoute)
 app.use("/api/notifications", notificationRoute)
+app.use("/api/internal", internalRoute)
+app.use("/api/admin-activity", adminActivityRoute)
 app.use("/api/", listingRoute)
 
 conDB()

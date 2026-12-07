@@ -103,7 +103,10 @@ function NotificationBell() {
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (!open) void loadNotifications()
+          setOpen((current) => !current)
+        }}
       >
         <Bell size={19} aria-hidden="true" />
         {unreadCount > 0 && <span className="notification-center-count">{unreadCount > 99 ? "99+" : unreadCount}</span>}

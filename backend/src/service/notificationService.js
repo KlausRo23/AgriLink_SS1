@@ -43,3 +43,18 @@ export async function markAllNotificationsRead(requester) {
     )
     return { modifiedCount: result.modifiedCount }
 }
+
+export async function createSystemNotification(payload = {}) {
+    const { recipientId, eventKey, type, referenceModel, referenceId, title, message } = payload
+    const required = [recipientId, eventKey, type, referenceModel, title, message]
+
+    if (required.some((value) => typeof value !== "string" || !value.trim()) || !mongoose.isValidObjectId(referenceId)) {
+        throw new AppError("Invalid notification payload", 400)
+    }
+
+    await Notification.updateOne(
+        { recipient: recipientId, eventKey },
+        { $setOnInsert: { type, referenceModel, referenceId, title, message } },
+        { upsert: true, runValidators: true }
+    )
+}
