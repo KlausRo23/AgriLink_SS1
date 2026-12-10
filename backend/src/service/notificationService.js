@@ -1,6 +1,6 @@
 import mongoose from "mongoose"
 import Notification from "../model/Notification.js"
-import AppError from "../utils/AppError.js"
+import AppError from "../utils/appError.js"
 
 const presentNotification = (notification) => ({
     id: String(notification._id),

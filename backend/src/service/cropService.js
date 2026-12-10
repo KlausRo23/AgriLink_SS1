@@ -4,7 +4,7 @@ import Listing from "../model/Listing.js"
 import Archive from "../model/Archive.js"
 import History from "../model/History.js"
 import Inventory from "../model/Inventory.js"
-import AppError from "../utils/AppError.js"
+import AppError from "../utils/appError.js"
 import { validateCropInput, parseCropListQuery } from "../utils/cropValidator.js"
 import { validateHarvestInput } from "../utils/inventoryValidator.js"
 import {

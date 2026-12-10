@@ -8,7 +8,7 @@ import User from "../model/User.js"
 import Order from "../model/Order.js"
 import Notification from "../model/Notification.js"
 import { checkInventoryReminders } from "./reminderService.js"
-import AppError from "../utils/AppError.js"
+import AppError from "../utils/appError.js"
 
 const ORDER_STATUSES = ["confirmed", "preparing", "ready", "delivered", "completed", "cancelled"]
 const FINAL_ORDER_STATUSES = new Set(["completed"])

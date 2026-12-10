@@ -1,5 +1,5 @@
 import History from "../model/History.js"
-import AppError from "../utils/AppError.js"
+import AppError from "../utils/appError.js"
 
 const ITEM_TYPES = ["Crop", "Supply", "Listing"]
 const ACTIONS = ["added", "edited", "archived", "restored", "deleted", "harvested"]

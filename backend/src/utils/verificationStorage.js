@@ -2,7 +2,7 @@ import crypto from "crypto"
 import fs from "fs/promises"
 import path from "path"
 import sharp from "sharp"
-import AppError from "./AppError.js"
+import AppError from "./appError.js"
 
 const UPLOAD_ROOT = path.join(process.cwd(), "uploads", "verification")
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]

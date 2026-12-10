@@ -1,7 +1,7 @@
 import mongoose from "mongoose"
 import Schedule from "../model/Schedule.js"
 import Crop from "../model/Crop.js"
-import AppError from "../utils/AppError.js"
+import AppError from "../utils/appError.js"
 import { parseDay, parseMonth, validateActivityInput } from "../utils/scheduleValidator.js"
 import { processActivityPhoto, deleteActivityPhoto } from "../utils/imageProcessor.js"
 import { ACTIVITY_ACTIONS } from "../constant/schedule.js"

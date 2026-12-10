@@ -1,7 +1,7 @@
 import Farmer from "../model/Farmer.js"
 import Farm from "../model/Farm.js"
 import Verification from "../model/Verification.js"
-import AppError from "../utils/AppError.js"
+import AppError from "../utils/appError.js"
 import { deleteVerificationFile, storeVerificationFile } from "../utils/verificationStorage.js"
 import mongoose from "mongoose"
 import path from "node:path"

@@ -1,6 +1,6 @@
 import mongoose from "mongoose"
 import Farmer from "../model/Farmer.js"
-import AppError from "../utils/AppError.js"
+import AppError from "../utils/appError.js"
 import { validateFarmerInput, parseListQuery } from "../utils/farmerValidator.js"
 import { processProfileImage, deleteProfileImage } from "../utils/imageProcessor.js"
 import { ROLES, ADMIN_ROLES } from "../constant/roles.js"

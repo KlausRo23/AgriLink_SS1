@@ -2,7 +2,7 @@ import sharp from "sharp"
 import crypto from "crypto"
 import fs from "fs/promises"
 import path from "path"
-import AppError from "./AppError.js"
+import AppError from "./appError.js"
 
 const UPLOAD_ROOT = path.join(process.cwd(), "uploads")
 const ALLOWED_FORMATS = ["jpeg", "png", "webp"]

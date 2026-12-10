@@ -2,7 +2,7 @@ import mongoose from "mongoose"
 import Inventory from "../model/Inventory.js"
 import Notification from "../model/Notification.js"
 import Reminder from "../model/Reminder.js"
-import AppError from "../utils/AppError.js"
+import AppError from "../utils/appError.js"
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const SCHEDULER_INTERVAL_MS = 60_000

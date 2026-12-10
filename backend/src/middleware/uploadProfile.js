@@ -1,5 +1,5 @@
 import multer from "multer"
-import AppError from "../utils/AppError.js"
+import AppError from "../utils/appError.js"
 
 const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"]
 
