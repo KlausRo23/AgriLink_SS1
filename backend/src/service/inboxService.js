@@ -107,8 +107,10 @@ export async function getBuyerProfileForConversation(id, requester) {
     }
 
     const apiBase = process.env.SS3_API_URL?.replace(/\/+$/, "")
-    const internalKey = process.env.INTERNAL_API_KEY
-    if (!apiBase || !internalKey) {
+    // Key that SS3 expects from callers. Do NOT reuse INTERNAL_API_KEY: on SS2
+    // that is the key SS1 uses to call SS2, which is a different secret.
+    const ss3Key = process.env.SS3_INTERNAL_API_KEY
+    if (!apiBase || !ss3Key) {
         throw new AppError("SS3 buyer service is not configured", 503)
     }
 
@@ -121,7 +123,7 @@ export async function getBuyerProfileForConversation(id, requester) {
     let response
     try {
         response = await fetch(url, {
-            headers: { "x-internal-key": internalKey },
+            headers: { "x-internal-key": ss3Key },
             signal: AbortSignal.timeout(10000)
         })
     } catch (error) {
@@ -140,7 +142,7 @@ export async function getBuyerProfileForConversation(id, requester) {
         if (response.status === 401 || response.status === 403) {
             console.error(`SS3 rejected the internal buyer request with HTTP ${response.status}`)
             throw new AppError(
-                "SS3 rejected the internal buyer request; check that INTERNAL_API_KEY matches on both services",
+                "SS3 rejected the internal buyer request; check that SS3_INTERNAL_API_KEY on SS2 matches INTERNAL_API_KEY on SS3",
                 502
             )
         }

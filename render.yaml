@@ -31,5 +31,7 @@ services:
         sync: false
       - key: INTERNAL_API_KEY
         sync: false
+      - key: SS3_INTERNAL_API_KEY
+        sync: false
       - key: SS3_API_URL
         value: https://agrilinkk-ss3.onrender.com/api
