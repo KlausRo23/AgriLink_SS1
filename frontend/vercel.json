@@ -5,11 +5,11 @@
   "rewrites": [
     {
       "source": "/ss1/:path*",
-      "destination": "https://army-trade-luxury.ngrok-free.dev/:path*"
+      "destination": "https://agrilink-ss1-backend.onrender.com/:path*"
     },
     {
       "source": "/ss3/:path*",
-      "destination": "https://scrambler-underline-showroom.ngrok-free.dev/:path*"
+      "destination": "https://agrilinkk-ss3.onrender.com/:path*"
     },
     {
       "source": "/(.*)",

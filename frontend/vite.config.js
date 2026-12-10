@@ -7,11 +7,10 @@ server: {
   port: 5174,
   proxy: {
     "/ss1": {
-      target: "https://army-trade-luxury.ngrok-free.dev/",
+      target: "https://agrilink-ss1-backend.onrender.com/",
       changeOrigin: true,
       secure: true,
       rewrite: (path) => path.replace(/^\/ss1/, ""),
-      headers: { "ngrok-skip-browser-warning": "true" },
       configure: (proxy) => {
         proxy.on("proxyReq", (proxyReq, req) => {
           proxyReq.removeHeader("origin"); // SS1's CORS allowlist never gets involved
@@ -24,11 +23,10 @@ server: {
       },
     },
     "/ss3": {
-      target: "https://scrambler-underline-showroom.ngrok-free.dev/",
+      target: "https://agrilinkk-ss3.onrender.com/",
       changeOrigin: true,
       secure: true,
       rewrite: (path) => path.replace(/^\/ss3/, ""),
-      headers: { "ngrok-skip-browser-warning": "true" },
       configure: (proxy) => {
         proxy.on("proxyReq", (proxyReq) => {
           proxyReq.removeHeader("origin");

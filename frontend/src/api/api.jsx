@@ -4,7 +4,7 @@ import toast from "react-hot-toast"
 const ACCESS_TOKEN_KEY = "agrilink.accessToken"
 const AUTH_CHANGE_EVENT = "agrilink:auth-change"
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "")
-// "/ss1/api" is proxied to SS1's ngrok URL by vite.config.js
+// "/ss1/api" is proxied to the SS1 backend by Vite and Vercel.
 const AUTH_API_BASE_URL = (import.meta.env.VITE_AUTH_API_URL || "/ss1/api").replace(/\/+$/, "")
 const SS3_API_BASE_URL = "/ss3/api"
 const PRIVACY_POLICY_VERSION = import.meta.env.VITE_PRIVACY_POLICY_VERSION || "2026-11-09"
@@ -22,16 +22,10 @@ const api = axios.create({
 
 const authApi = axios.create({
   baseURL: AUTH_API_BASE_URL,
-  headers: {
-    "ngrok-skip-browser-warning": "true",
-  },
 })
 
 const ss3Api = axios.create({
   baseURL: SS3_API_BASE_URL,
-  headers: {
-    "ngrok-skip-browser-warning": "true",
-  },
 })
 
 export function getAssetUrl(path) {
