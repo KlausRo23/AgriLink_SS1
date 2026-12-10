@@ -7,7 +7,7 @@ import { useLocation } from "react-router-dom"
 import {
   cancelOrder,
   confirmInboxDelivery,
-  getBuyerDetails,
+  getInboxBuyerProfile,
   getInboxConversation,
   getInboxConversations,
   respondToInboxRequest,
@@ -254,13 +254,13 @@ function InboxPage() {
     setBuyerProfile(null)
     setBuyerProfileError("")
     setBuyerProfileLoading(true)
-    if (!thread.buyer?.id) {
-      setBuyerProfileError("This conversation does not include a buyer account ID.")
+    if (!thread?.id) {
+      setBuyerProfileError("This conversation does not include an ID.")
       setBuyerProfileLoading(false)
       return
     }
     try {
-      const { data } = await getBuyerDetails(thread.buyer.id)
+      const { data } = await getInboxBuyerProfile(thread.id)
       if (!data?.buyer || typeof data.buyer !== "object") {
         throw new Error("The buyer profile response has an invalid format.")
       }

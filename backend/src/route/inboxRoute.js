@@ -6,6 +6,7 @@ import {
     createOrderRequest,
     confirmOrderDelivery,
     getConversation,
+    getBuyerProfile,
     getConversations,
     respondToRequest,
     sendMessage,
@@ -18,6 +19,7 @@ const inboxRoles = [ROLES.FARMER, ROLES.BUYER, ROLES.USER, ...ADMIN_ROLES]
 
 router.use(verifyAccessToken, authorize(...inboxRoles))
 router.get("/", getConversations)
+router.get("/:id/buyer", getBuyerProfile)
 router.get("/:id", getConversation)
 router.post("/order-requests", createOrderRequest)
 router.patch("/:id/request", respondToRequest)

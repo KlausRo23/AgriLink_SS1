@@ -100,6 +100,55 @@ export async function getConversation(id, requester) {
     return presentConversation(conversation, requester)
 }
 
+export async function getBuyerProfileForConversation(id, requester) {
+    const conversation = await findParticipantConversation(id, requester)
+    if (requester.role !== "farmer" || conversation.farmerId !== requester.id) {
+        throw new AppError("Only the farmer can view this buyer's profile", 403)
+    }
+
+    const apiBase = process.env.SS3_API_URL?.replace(/\/+$/, "")
+    const internalKey = process.env.INTERNAL_API_KEY
+    if (!apiBase || !internalKey) {
+        throw new AppError("SS3 buyer service is not configured", 503)
+    }
+
+    const url = new URL(
+        `buyers/internal/inbox/${encodeURIComponent(conversation.buyerId)}`,
+        `${apiBase}/`
+    )
+    url.searchParams.set("farmerId", conversation.farmerId)
+
+    let response
+    try {
+        response = await fetch(url, {
+            headers: { "x-internal-key": internalKey },
+            signal: AbortSignal.timeout(10000)
+        })
+    } catch (error) {
+        console.error("SS3 buyer lookup failed:", error)
+        throw new AppError("Could not reach the SS3 buyer service", 502)
+    }
+
+    let payload
+    try {
+        payload = await response.json()
+    } catch {
+        throw new AppError("SS3 returned an invalid buyer response", 502)
+    }
+
+    if (!response.ok) {
+        throw new AppError(
+            "SS3 could not retrieve this buyer",
+            response.status >= 500 ? 502 : response.status
+        )
+    }
+    if (payload?.success !== true || !payload.buyer || typeof payload.buyer !== "object") {
+        throw new AppError("SS3 returned an invalid buyer response", 502)
+    }
+
+    return payload.buyer
+}
+
 export async function createOrderRequest(body = {}, requester) {
     if (!body || typeof body !== "object" || Array.isArray(body)) body = {}
     if (!mongoose.isValidObjectId(body.listingId)) throw new AppError("Invalid listing id", 400)
