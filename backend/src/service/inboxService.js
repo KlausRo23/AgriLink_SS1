@@ -4,7 +4,6 @@ import Listing from "../model/Listing.js"
 import Inventory from "../model/Inventory.js"
 import Farmer from "../model/Farmer.js"
 import Farm from "../model/Farm.js"
-import User from "../model/User.js"
 import Order from "../model/Order.js"
 import Notification from "../model/Notification.js"
 import { checkInventoryReminders } from "./reminderService.js"
@@ -12,6 +11,9 @@ import AppError from "../utils/appError.js"
 
 const ORDER_STATUSES = ["confirmed", "preparing", "ready", "delivered", "completed", "cancelled"]
 const FINAL_ORDER_STATUSES = new Set(["completed"])
+const BUYER_NAME_FALLBACK = "Buyer"
+const BUYER_BUSINESS_FALLBACK = "Buyer business name not provided"
+const BUYER_LOCATION_FALLBACK = "Buyer location not provided"
 const text = (value, maxLength, field, { required = false } = {}) => {
     if (value === undefined || value === null) {
         if (required) throw new AppError(`${field} is required`, 400)
@@ -21,6 +23,58 @@ const text = (value, maxLength, field, { required = false } = {}) => {
         throw new AppError(`${field} must be ${required ? "non-empty text" : "text"} no longer than ${maxLength} characters`, 400)
     }
     return value.trim()
+}
+
+function normalizeBuyerField(value, maxLength) {
+    if (typeof value !== "string") return ""
+    const normalized = value.trim().slice(0, maxLength).trim()
+    return normalized && normalized.toLowerCase() !== BUYER_NAME_FALLBACK.toLowerCase()
+        ? normalized
+        : ""
+}
+
+function firstBuyerField(values, maxLength) {
+    for (const value of values) {
+        const normalized = normalizeBuyerField(value, maxLength)
+        if (normalized) return normalized
+    }
+    return ""
+}
+
+function buildSs3BuyerRequest(buyerId, farmerId) {
+    const apiBase = process.env.SS3_API_URL?.replace(/\/+$/, "")
+    const ss3Key = process.env.SS3_INTERNAL_API_KEY
+    if (!apiBase || !ss3Key) {
+        throw new AppError("SS3 buyer service is not configured", 503)
+    }
+
+    const url = new URL(
+        `buyers/internal/inbox/${encodeURIComponent(buyerId)}`,
+        `${apiBase}/`
+    )
+    url.searchParams.set("farmerId", farmerId)
+    return {
+        url,
+        headers: { "x-internal-key": ss3Key },
+        signal: AbortSignal.timeout(10000)
+    }
+}
+
+async function fetchBuyerSnapshot(buyerId, farmerId) {
+    const request = buildSs3BuyerRequest(buyerId, farmerId)
+    const response = await fetch(request.url, {
+        headers: request.headers,
+        signal: request.signal
+    })
+    if (!response.ok) {
+        throw new Error(`SS3 buyer lookup returned HTTP ${response.status}`)
+    }
+
+    const payload = await response.json()
+    if (payload?.success !== true || !payload.buyer || typeof payload.buyer !== "object") {
+        throw new Error("SS3 returned an invalid buyer snapshot")
+    }
+    return payload.buyer
 }
 
 function assertConversationId(id) {
@@ -38,30 +92,38 @@ export async function findParticipantConversation(id, requester) {
 }
 
 function displayTime(date) {
-    return new Intl.DateTimeFormat("en-PH", { hour: "numeric", minute: "2-digit" }).format(date)
+    if (!date) return ""
+    const parsedDate = new Date(date)
+    if (Number.isNaN(parsedDate.getTime())) return ""
+    return new Intl.DateTimeFormat("en-PH", { hour: "numeric", minute: "2-digit" }).format(parsedDate)
 }
 
 export function presentConversation(conversation, requester) {
     const ownAsFarmer = conversation.farmerId === requester.id
-    const archived = conversation.archivedFor.includes(requester.id)
-    const messages = conversation.messages.map((message) => ({
-        id: String(message._id),
-        sender: message.type === "system" ? "system" : message.senderId === requester.id ? "farmer" : "customer",
-        own: message.senderId === requester.id,
-        type: message.type,
-        text: message.text,
-        time: displayTime(message.createdAt)
+    const buyerName = normalizeBuyerField(conversation?.buyerName, 100) || BUYER_NAME_FALLBACK
+    const buyerBusinessName = normalizeBuyerField(conversation?.buyerBusinessName, 100) || BUYER_BUSINESS_FALLBACK
+    const buyerLocation = normalizeBuyerField(conversation?.buyerLocation, 200) || BUYER_LOCATION_FALLBACK
+    const archived = Array.isArray(conversation?.archivedFor) && conversation.archivedFor.includes(requester.id)
+    const messages = (Array.isArray(conversation?.messages) ? conversation.messages : []).map((message) => ({
+        id: String(message?._id ?? ""),
+        sender: message?.type === "system" ? "system" : message?.senderId === requester.id ? "farmer" : "customer",
+        own: message?.senderId === requester.id,
+        type: message?.type,
+        text: message?.text,
+        time: displayTime(message?.createdAt)
     }))
 
     return {
         id: String(conversation._id),
         isFarmer: ownAsFarmer,
-        customerName: ownAsFarmer ? conversation.buyerName : conversation.farmName || conversation.farmerName,
+        customerName: ownAsFarmer
+            ? buyerName
+            : normalizeBuyerField(conversation?.farmName, 100) || normalizeBuyerField(conversation?.farmerName, 100) || "Farmer",
         buyer: {
             id: conversation.buyerId,
-            fullName: conversation.buyerName,
-            businessName: conversation.buyerBusinessName || conversation.buyerName,
-            location: conversation.buyerLocation || "Buyer location not provided",
+            fullName: buyerName,
+            businessName: buyerBusinessName,
+            location: buyerLocation,
             customerType: "Customer",
             memberSince: "AgriLink member",
             orderCount: 0,
@@ -81,7 +143,9 @@ export function presentConversation(conversation, requester) {
         deliveryMethod: conversation.deliveryMethod,
         requestedDeliveryDate: conversation.requestedDeliveryDate,
         requestNote: conversation.requestNote,
-        requestedAt: conversation.createdAt.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }),
+        requestedAt: conversation?.createdAt
+            ? new Date(conversation.createdAt).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })
+            : "",
         status: conversation.status,
         updatedAt: displayTime(conversation.updatedAt),
         messages
@@ -106,25 +170,12 @@ export async function getBuyerProfileForConversation(id, requester) {
         throw new AppError("Only the farmer can view this buyer's profile", 403)
     }
 
-    const apiBase = process.env.SS3_API_URL?.replace(/\/+$/, "")
-    // Key that SS3 expects from callers. Do NOT reuse INTERNAL_API_KEY: on SS2
-    // that is the key SS1 uses to call SS2, which is a different secret.
-    const ss3Key = process.env.SS3_INTERNAL_API_KEY
-    if (!apiBase || !ss3Key) {
-        throw new AppError("SS3 buyer service is not configured", 503)
-    }
-
-    const url = new URL(
-        `buyers/internal/inbox/${encodeURIComponent(conversation.buyerId)}`,
-        `${apiBase}/`
-    )
-    url.searchParams.set("farmerId", conversation.farmerId)
-
     let response
+    const request = buildSs3BuyerRequest(conversation.buyerId, conversation.farmerId)
     try {
-        response = await fetch(url, {
-            headers: { "x-internal-key": ss3Key },
-            signal: AbortSignal.timeout(10000)
+        response = await fetch(request.url, {
+            headers: request.headers,
+            signal: request.signal
         })
     } catch (error) {
         console.error("SS3 buyer lookup failed:", error)
@@ -155,6 +206,22 @@ export async function getBuyerProfileForConversation(id, requester) {
         throw new AppError("SS3 returned an invalid buyer response", 502)
     }
 
+    const buyerName = normalizeBuyerField(payload.buyer.name, 100)
+    if (buyerName && !normalizeBuyerField(conversation.buyerName, 100)) {
+        await InboxConversation.updateOne(
+            {
+                _id: conversation._id,
+                $or: [
+                    { buyerName: { $in: ["", null] } },
+                    { buyerName: { $regex: /^\s*buyer\s*$/i } },
+                    { buyerName: { $exists: false } }
+                ]
+            },
+            { $set: { buyerName } }
+        )
+        conversation.buyerName = buyerName
+    }
+
     return payload.buyer
 }
 
@@ -178,15 +245,39 @@ export async function createOrderRequest(body = {}, requester) {
         throw new AppError("Requested quantity exceeds available stock", 400)
     }
 
-    const buyerLookup = mongoose.isValidObjectId(requester.id)
-        ? User.findById(requester.id).select("name").lean()
-        : Promise.resolve(null)
-    const [buyer, farmer] = await Promise.all([
-        buyerLookup,
+    const [farmer] = await Promise.all([
         Farmer.findOne({ ssoUserId: listing.owner }).select("_id firstName lastName suffix").lean()
     ])
     const farm = farmer ? await Farm.findOne({ owner: farmer._id }).select("farmName location").lean() : null
-    const buyerName = buyer?.name?.trim() || "Buyer"
+
+    const requestName = firstBuyerField(
+        [body.buyerName, body.name, body.buyer?.name],
+        100
+    )
+    const requestBusinessName = firstBuyerField(
+        [body.buyerBusinessName, body.businessName, body.buyer?.businessName],
+        100
+    )
+    const requestLocation = firstBuyerField(
+        [body.buyerLocation, body.location, body.buyer?.location],
+        200
+    )
+    let buyerSnapshot = null
+    if (!requestName || !requestBusinessName || !requestLocation) {
+        try {
+            buyerSnapshot = await fetchBuyerSnapshot(requester.id, listing.owner)
+        } catch (error) {
+            console.warn("[inbox] SS3 buyer snapshot lookup failed; using request values or defaults:", error.message)
+        }
+    }
+
+    const buyerName = requestName
+        || normalizeBuyerField(buyerSnapshot?.name, 100)
+        || BUYER_NAME_FALLBACK
+    const buyerBusinessName = requestBusinessName
+        || normalizeBuyerField(buyerSnapshot?.businessName, 100)
+    const buyerLocation = requestLocation
+        || normalizeBuyerField(buyerSnapshot?.location, 200)
     const conversation = await InboxConversation.create({
         farmerId: listing.owner,
         buyerId: requester.id,
@@ -197,8 +288,8 @@ export async function createOrderRequest(body = {}, requester) {
         unit: listing.unit,
         subtotal: Math.round(quantity * listing.price * 100) / 100,
         buyerName,
-        buyerBusinessName: text(body.businessName, 100, "businessName"),
-        buyerLocation: text(body.location, 200, "location"),
+        buyerBusinessName,
+        buyerLocation,
         farmerName: [farmer?.firstName, farmer?.lastName, farmer?.suffix].filter(Boolean).join(" ") || "Farmer",
         farmName: farm?.farmName || "",
         farmLocation: farm?.location || "",
