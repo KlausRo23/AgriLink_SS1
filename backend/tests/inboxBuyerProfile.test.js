@@ -72,3 +72,28 @@ test("does not fetch buyer details for a farmer who does not own the conversatio
     )
     assert.equal(fetchCalled, false)
 })
+
+test("maps SS3 internal authorization failures to a gateway error, not a login failure", async () => {
+    InboxConversation.findOne = async () => ({
+        farmerId: "507f1f77bcf86cd799439012",
+        buyerId: "507f1f77bcf86cd799439013",
+    })
+    process.env.SS3_API_URL = "https://ss3.example.com/api"
+    process.env.INTERNAL_API_KEY = "test-internal-key"
+    globalThis.fetch = async () => ({
+        ok: false,
+        status: 401,
+        json: async () => ({ success: false, message: "Not authorized" }),
+    })
+
+    await assert.rejects(
+        getBuyerProfileForConversation("507f1f77bcf86cd799439011", {
+            id: "507f1f77bcf86cd799439012",
+            role: "farmer",
+        }),
+        {
+            message: "SS3 rejected the internal buyer request; check that INTERNAL_API_KEY matches on both services",
+            statusCode: 502,
+        }
+    )
+})

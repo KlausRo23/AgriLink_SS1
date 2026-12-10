@@ -137,6 +137,13 @@ export async function getBuyerProfileForConversation(id, requester) {
     }
 
     if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+            console.error(`SS3 rejected the internal buyer request with HTTP ${response.status}`)
+            throw new AppError(
+                "SS3 rejected the internal buyer request; check that INTERNAL_API_KEY matches on both services",
+                502
+            )
+        }
         throw new AppError(
             "SS3 could not retrieve this buyer",
             response.status >= 500 ? 502 : response.status

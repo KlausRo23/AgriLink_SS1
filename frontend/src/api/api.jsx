@@ -59,9 +59,37 @@ function showMutationError(error) {
   return Promise.reject(error)
 }
 
+// A 401 from SS2 can mean "your SS1 session expired" OR "SS2 failed to
+// authenticate with another subsystem (SS3)". Only SS1 can tell us which,
+// so ask it before logging the user out. Concurrent 401s share one check.
+let sessionCheck = null
+
+function isSessionStillValid() {
+  if (!sessionCheck) {
+    sessionCheck = authApi
+      .get("/auth/me")
+      .then(() => true)
+      .catch((error) => {
+        const status = error.response?.status
+        // Only an explicit rejection from SS1 means the session is dead.
+        // Network errors / 5xx are inconclusive, so keep the user logged in.
+        return !(status === 401 || status === 403)
+      })
+      .finally(() => {
+        sessionCheck = null
+      })
+  }
+  return sessionCheck
+}
+
 // No refresh endpoint on SS1: an expired or invalid token just means "log in again".
-api.interceptors.response.use(showMutationSuccess, (error) => {
-  if (error.response?.status === 401 && getAccessToken()) clearAccessToken()
+api.interceptors.response.use(showMutationSuccess, async (error) => {
+  const tokenAtRequest = getAccessToken()
+  if (error.response?.status === 401 && tokenAtRequest) {
+    const valid = await isSessionStillValid()
+    // Don't clear a newer token that replaced this one while we were checking.
+    if (!valid && getAccessToken() === tokenAtRequest) clearAccessToken()
+  }
   return showMutationError(error)
 })
 authApi.interceptors.response.use(showMutationSuccess, showMutationError)
