@@ -27,7 +27,7 @@ export function FormProvider({ children }) {
       setStatus(null)
       setError("")
       setLoading(false)
-      return
+      return null
     }
 
     setLoading(true)
@@ -35,6 +35,7 @@ export function FormProvider({ children }) {
     try {
       const { data } = await getOnboardingStatus()
       setStatus(data.data)
+      return data.data
     } catch (requestError) {
       if (requestError.response?.status === 401) {
         clearAccessToken()
@@ -42,6 +43,7 @@ export function FormProvider({ children }) {
       } else {
         setError(requestError.response?.data?.message || "Could not check your onboarding progress.")
       }
+      return null
     } finally {
       setLoading(false)
     }

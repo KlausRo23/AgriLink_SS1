@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useFormContext } from "../context/useFormContext"
+import { getMyVerification } from "../api/api"
 import "../styles/Farmerformpage.css"
 
 const SUFFIXES = ["Jr", "Sr", "I", "II", "III"]
@@ -63,7 +64,7 @@ function validateFile(file, allowedTypes, label) {
 
 function VerificationFormPage() {
   const navigate = useNavigate()
-  const { submitVerification } = useFormContext()
+  const { submitVerification, status: onboardingStatus } = useFormContext()
   const [values, setValues] = useState(EMPTY_VALUES)
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
@@ -72,15 +73,40 @@ function VerificationFormPage() {
   const [facePhotoPreview, setFacePhotoPreview] = useState("")
   const [submitError, setSubmitError] = useState("")
   const [submitting, setSubmitting] = useState(false)
+  const [previousReview, setPreviousReview] = useState(null)
+  const [previousReviewError, setPreviousReviewError] = useState("")
   const facePhotoInput = useRef(null)
   const supportingDocumentInput = useRef(null)
 
   const facePhotoPreviewRef = useRef("")
   const showError = (name) => touched[name] ? errors[name] : ""
+  const wasRejected = onboardingStatus?.verificationStatus === "rejected"
 
   useEffect(() => () => {
     if (facePhotoPreviewRef.current) URL.revokeObjectURL(facePhotoPreviewRef.current)
   }, [])
+
+  useEffect(() => {
+    if (!wasRejected) return undefined
+
+    let active = true
+    getMyVerification()
+      .then(({ data }) => {
+        if (!data?.data || data.data.status !== "rejected") {
+          throw new Error("The previous verification review could not be loaded.")
+        }
+        if (active) setPreviousReview(data.data)
+      })
+      .catch((error) => {
+        if (active) {
+          setPreviousReviewError(
+            error.response?.data?.message || error.message || "Could not load reviewer feedback."
+          )
+        }
+      })
+
+    return () => { active = false }
+  }, [wasRejected])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -193,6 +219,22 @@ function VerificationFormPage() {
         </header>
 
         <form className="ff-form" onSubmit={handleSubmit} noValidate>
+          {wasRejected && (
+            <section className="vf-rejection-notice" role="status" aria-live="polite">
+              <h2>Verification rejected — resubmission needed</h2>
+              {previousReviewError ? (
+                <p role="alert">{previousReviewError}</p>
+              ) : previousReview ? (
+                <p>
+                  Reviewer remarks: {previousReview.remarks || "No reviewer remarks were provided."}
+                </p>
+              ) : (
+                <p>Loading reviewer feedback…</p>
+              )}
+              <p>Correct your details or upload updated documents below, then submit again.</p>
+            </section>
+          )}
+
           <section className="ff-card">
             <header className="ff-card-head">
               <h2 className="ff-card-title">Personal details</h2>

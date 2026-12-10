@@ -101,7 +101,7 @@ function Remarks({ remarks, meta, tone }) {
   )
 }
 
-function VerificationDetailsModal({ verification, loading, error, onClose, onRetry }) {
+function VerificationDetailsModal({ verification, loading, error, onClose, onRetry, onResubmit }) {
   useEffect(() => {
     function handleKeyDown(event) {
       if (event.key === "Escape") onClose()
@@ -169,8 +169,12 @@ function VerificationDetailsModal({ verification, loading, error, onClose, onRet
                 </div>
               </div>
 
-              {status === "rejected" && verification.remarks && (
-                <Remarks remarks={verification.remarks} meta={meta} tone="error" />
+              {status === "rejected" && (
+                <Remarks
+                  remarks={verification.remarks || "No reviewer remarks were provided."}
+                  meta={meta}
+                  tone="error"
+                />
               )}
 
               <div className="flex items-center gap-3.5">
@@ -209,7 +213,12 @@ function VerificationDetailsModal({ verification, loading, error, onClose, onRet
         </div>
 
         {/* Footer */}
-        <footer className={`flex justify-end border-t px-5 py-3 ${LINE}`}>
+        <footer className={`flex justify-end gap-2 border-t px-5 py-3 ${LINE}`}>
+          {status === "rejected" && (
+            <button type="button" className="settings-save-button" onClick={onResubmit}>
+              Resubmit verification
+            </button>
+          )}
           <button type="button" className="settings-cancel-button" onClick={onClose} autoFocus>
             Close
           </button>

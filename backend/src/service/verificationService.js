@@ -3,6 +3,7 @@ import Farm from "../model/Farm.js"
 import Verification from "../model/Verification.js"
 import AppError from "../utils/appError.js"
 import { deleteVerificationFile, readVerificationFile, storeVerificationFile } from "../utils/verificationStorage.js"
+import { createSystemNotification } from "./notificationService.js"
 import mongoose from "mongoose"
 import { sanitizeInput } from "../utils/sanitizeInput.js"
 
@@ -220,6 +221,7 @@ export async function reviewVerification(id, status, rawRemarks, reviewer) {
     const farmer = await Farmer.findOne({ ssoUserId: verification.ssoUserId })
     if (!farmer) throw new AppError("Farmer profile not found", 404)
 
+    const reviewAt = new Date()
     const reviewedVerification = await Verification.findOneAndUpdate(
         { _id: id, status: "pending" },
         {
@@ -230,7 +232,7 @@ export async function reviewVerification(id, status, rawRemarks, reviewer) {
                     role: reviewer.role
                 },
                 remarks: remarks || undefined,
-                reviewAt: new Date()
+                reviewAt
             }
         },
         { new: true, runValidators: true }
@@ -242,6 +244,24 @@ export async function reviewVerification(id, status, rawRemarks, reviewer) {
     farmer.isVerified = status === "approved" ? "Verified" : "False"
 
     await farmer.save()
+
+    try {
+        await createSystemNotification({
+            recipientId: verification.ssoUserId,
+            eventKey: `verification-review:${id}:${status}:${reviewAt.getTime()}`,
+            type: "VERIFICATION_UPDATE",
+            referenceModel: "Verification",
+            referenceId: id,
+            title: status === "approved" ? "Farmer verification approved" : "Farmer verification rejected",
+            message: status === "rejected"
+                ? remarks
+                    ? `Your farmer verification was rejected. Reason: ${remarks}`
+                    : "Your farmer verification was rejected. No reviewer remarks were provided."
+                : "Your farmer verification has been approved."
+        })
+    } catch (error) {
+        console.error("Could not create verification decision notification:", error.message)
+    }
 
     return presentVerification(reviewedVerification.toObject())
 }

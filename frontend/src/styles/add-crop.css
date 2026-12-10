@@ -432,6 +432,10 @@
   cursor: pointer;
 }
 
+.add-crop-details-section > .add-crop-field + .add-crop-specialty {
+  margin-top: 8px;
+}
+
 .add-crop-specialty > input {
   position: absolute;
   width: 1px;

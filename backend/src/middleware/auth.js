@@ -3,13 +3,19 @@ import jwt from "jsonwebtoken"
 const fail = (res, message) =>
     res.status(401).json({ success: false, message, data: null })
 
+function normalizeRole(value) {
+    if (typeof value !== "string") return null
+    const role = value.trim().toLowerCase().replace(/[\s_-]+/g, "")
+    return role || null
+}
+
 // Shows at startup which secrets this process actually loaded (booleans only, no values)
 console.log("[auth] ACCESS_SECRET_TOKEN set:", Boolean(process.env.ACCESS_SECRET_TOKEN))
 console.log("[auth] SS1_JWT_SECRET set:", Boolean(process.env.SS1_JWT_SECRET))
 
 // Two token issuers:
 //  - SS2's own tokens: { id, role }, signed with ACCESS_SECRET_TOKEN
-//  - SS1's SSO tokens: { sub, accountType }, signed with SS1's JWT_SECRET
+//  - SS1's SSO tokens: { sub, accountType } (or { sub, role }), signed with SS1's JWT_SECRET
 const ISSUERS = [
     {
         name: "ss2",
@@ -22,10 +28,13 @@ const ISSUERS = [
     {
         name: "ss1",
         secret: () => process.env.SS1_JWT_SECRET,
-        toUser: (d) =>
-            typeof d?.sub === "string" && d.sub
-                ? { id: d.sub, role: typeof d.role === "string" ? d.role : null }
-                : null,
+        toUser: (d) => {
+            if (typeof d?.sub !== "string" || !d.sub) return null
+            return {
+                id: d.sub,
+                role: normalizeRole(d.role) || normalizeRole(d.accountType),
+            }
+        },
     },
 ]
 

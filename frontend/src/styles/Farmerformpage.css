@@ -679,6 +679,34 @@
   background: var(--ff-field);
 }
 
+.vf-rejection-notice {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--ff-error);
+  border-radius: 14px;
+  background: var(--ff-error-soft);
+  color: var(--ff-text);
+}
+
+.vf-rejection-notice h2,
+.vf-rejection-notice p {
+  margin: 0;
+}
+
+.vf-rejection-notice h2 {
+  color: var(--ff-error);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.vf-rejection-notice p {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+
 .vf-upload-card[data-invalid="true"],
 .vf-face-upload[data-invalid="true"] {
   border-color: var(--ff-error);

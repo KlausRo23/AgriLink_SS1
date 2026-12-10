@@ -771,7 +771,7 @@ function SettingPage() {
                       <strong>RSBSA verification</strong>
                       <small>
                         {onboardingStatus?.verificationStatus === "approved" ? "Your farmer verification has been approved."
-                          : onboardingStatus?.verificationStatus === "rejected" ? "Your submission was rejected. Contact support for next steps."
+                          : onboardingStatus?.verificationStatus === "rejected" ? "Your submission was rejected. Review the remarks and resubmit corrected details."
                             : onboardingStatus?.verificationStatus === "pending" ? "Your documents are being reviewed."
                               : "No verification submission is on file."}
                       </small>
@@ -810,6 +810,10 @@ function SettingPage() {
           error={verificationError}
           onClose={closeVerification}
           onRetry={() => void loadVerification()}
+          onResubmit={() => {
+            closeVerification()
+            navigate("/verification")
+          }}
         />
       )}
       {discardOpen && (

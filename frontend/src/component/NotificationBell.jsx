@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Bell, CheckCheck, LoaderCircle, PackageCheck, X } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { getNotifications, markAllNotificationsRead, markNotificationRead } from "../api/api"
+import { useFormContext } from "../context/useFormContext"
 import "../styles/notification-center.css"
 
 function getErrorMessage(error) {
@@ -17,6 +18,7 @@ function NotificationBell() {
   const [error, setError] = useState("")
   const containerRef = useRef(null)
   const navigate = useNavigate()
+  const { refreshStatus } = useFormContext()
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -92,7 +94,10 @@ function NotificationBell() {
       setSaving(false)
     }
     setOpen(false)
-    if (notification.type === "REMINDER") {
+    if (notification.type === "VERIFICATION_UPDATE") {
+      await refreshStatus()
+      navigate("/verification")
+    } else if (notification.type === "REMINDER") {
       navigate(`/inventory/${notification.referenceId}`)
     } else {
       navigate("/inbox", { state: { threadId: notification.referenceId } })
@@ -166,7 +171,7 @@ function NotificationBell() {
               ))}
             </ul>
           ) : (
-            !error && <p className="notification-center-state">New order updates will appear here.</p>
+            !error && <p className="notification-center-state">New updates will appear here.</p>
           )}
         </section>
       )}

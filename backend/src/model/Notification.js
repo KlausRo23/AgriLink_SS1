@@ -8,13 +8,13 @@ const notificationSchema = new mongoose.Schema({
 
   type: {
     type: String,
-    enum: ["REMINDER", "MESSAGE", "NEW_LISTING", "ORDER", "REPORT_UPDATE", "ACCOUNT_WARNING", "FLAG_DISMISSED"],
+    enum: ["REMINDER", "MESSAGE", "NEW_LISTING", "ORDER", "REPORT_UPDATE", "ACCOUNT_WARNING", "FLAG_DISMISSED", "VERIFICATION_UPDATE"],
     required: true
   },
 
   referenceModel: {
     type: String,
-    enum: ["Reminder", "Inventory", "Message", "Listing", "Order", "InboxConversation", "Complaint", "FraudFlag"],
+    enum: ["Reminder", "Inventory", "Message", "Listing", "Order", "InboxConversation", "Complaint", "FraudFlag", "Verification"],
     required: true
   },
 
