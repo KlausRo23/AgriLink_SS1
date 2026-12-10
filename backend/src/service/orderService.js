@@ -3,6 +3,7 @@
 import mongoose from "mongoose"
 import Order from "../model/Order.js"
 import InboxConversation from "../model/InboxConversation.js"
+import Notification from "../model/Notification.js"
 import * as inboxService from "./inboxService.js"
 
 const CANCELLABLE_STATUSES = ["pending", "confirmed", "preparing"]
@@ -76,6 +77,7 @@ export const placeOrder = async ({ customer, role, ...request }) => {
     try {
       await Promise.all([
         InboxConversation.deleteOne({ _id: conversation.id, buyerId: String(customer) }),
+        Notification.deleteMany({ referenceId: conversation.id, eventKey: `order-received:${conversation.id}` }),
         order ? Order.deleteOne({ _id: order._id }) : Promise.resolve(),
       ])
     } catch (cleanupError) {

@@ -870,6 +870,29 @@
   object-fit: cover;
 }
 
+.crop-activity-upload button.has-preview {
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  white-space: normal;
+  text-align: left;
+}
+
+.crop-activity-upload button.has-preview img {
+  width: 100%;
+  height: clamp(150px, 28vw, 220px);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.crop-activity-upload button.has-preview span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .crop-save-activity {
   display: inline-flex;
   min-height: 42px;

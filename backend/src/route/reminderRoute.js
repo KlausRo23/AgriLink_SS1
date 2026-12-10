@@ -1,31 +1,16 @@
 import express from "express"
-import { verifyAccessToken } from "../middleware/auth"
-import isFarmer from "../middleware/isFarmer"
+import { verifyAccessToken } from "../middleware/auth.js"
+import isFarmer from "../middleware/isFarmer.js"
+import {
+    getReminder,
+    saveReminder,
+    deleteReminder
+} from "../controller/reminderController.js"
 
 const router = express.Router()
 
-router.get("/",
-    verifyAccessToken,
-    isFarmer,
-    getReminder
-)
+router.get("/:inventoryId", verifyAccessToken, isFarmer, getReminder)
+router.put("/:inventoryId", verifyAccessToken, isFarmer, saveReminder)
+router.delete("/:inventoryId", verifyAccessToken, isFarmer, deleteReminder)
 
-router.post("/create-reminder",
-    verifyAccessToken,
-    isFarmer,
-    setReminder
-)
-
-router.put("/edit-reminder/:id",
-    verifyAccessToken,
-    isFarmer,
-    editReminder
-)
-
-router.delete("/delete-reminder/:id",
-    verifyAccessToken,
-    isFarmer,
-    deleteReminder
-)
-
-export default Router
+export default router

@@ -1,17 +1,32 @@
 .inbox-page {
-  min-height: 100vh;
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
   background: #f3f0e2;
   color: #293323;
 }
 
+.inbox-page > .dashboard-topbar {
+  flex-shrink: 0;
+}
+
 .inbox-content {
+  display: flex;
   width: min(1500px, 100%);
+  min-height: 0;
+  flex: 1;
   margin: 0 auto;
+  flex-direction: column;
+  overflow: hidden;
   padding: 22px clamp(20px, 4vw, 48px) 25px;
 }
 
 .inbox-page-heading {
   display: flex;
+  flex: 0 0 auto;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
@@ -53,7 +68,9 @@
 
 .inbox-workspace {
   display: grid;
-  min-height: min(620px, calc(100vh - 220px));
+  min-height: 0;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(250px, 0.84fr) minmax(0, 1.55fr);
   gap: 14px;
 }
@@ -70,6 +87,7 @@
 
 .inbox-list-pane {
   display: flex;
+  min-height: 0;
   flex-direction: column;
 }
 
@@ -1615,7 +1633,7 @@ html[data-appearance="dark"] .inbox-composer input {
 
 @media (max-width: 860px) {
   .inbox-workspace {
-    min-height: 540px;
+    min-height: 0;
     grid-template-columns: minmax(225px, 0.9fr) minmax(0, 1.35fr);
     gap: 10px;
   }
@@ -1674,7 +1692,7 @@ html[data-appearance="dark"] .inbox-composer input {
   }
 
   .inbox-workspace {
-    min-height: min(650px, calc(100dvh - 215px));
+    min-height: 0;
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1689,7 +1707,7 @@ html[data-appearance="dark"] .inbox-composer input {
 
   .inbox-list-pane,
   .inbox-chat-pane {
-    min-height: min(560px, calc(100dvh - 215px));
+    min-height: 0;
   }
 
   .inbox-page[data-mobile-detail="false"] .inbox-chat-pane {

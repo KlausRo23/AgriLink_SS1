@@ -699,8 +699,9 @@
 }
 
 .crop-dialog {
-  width: min(100%, 460px);
-  overflow: hidden;
+  width: min(100%, 580px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   border: 1px solid #e2e7dc;
   border-radius: 16px;
   background: #fff;
@@ -757,7 +758,14 @@
   font-weight: 650;
 }
 
-.crop-dialog-form input,
+.crop-dialog-form .crop-dialog-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.crop-dialog-form input:not([type="checkbox"]),
 .crop-dialog-form select,
 .crop-dialog-form textarea {
   width: 100%;
@@ -770,6 +778,16 @@
   color: #35452d;
   font: inherit;
   font-size: 0.82rem;
+}
+
+.crop-dialog-form .crop-dialog-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  accent-color: #4c6239;
 }
 
 .crop-dialog-image-field {
@@ -843,7 +861,7 @@
   resize: vertical;
 }
 
-.crop-dialog-form input:focus,
+.crop-dialog-form input:not([type="checkbox"]):focus,
 .crop-dialog-form select:focus,
 .crop-dialog-form textarea:focus {
   border-color: #82976e;

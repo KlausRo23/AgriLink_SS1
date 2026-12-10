@@ -867,6 +867,90 @@
   cursor: pointer;
 }
 
+.listing-edit-show-care {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.listing-edit-show-care input {
+  width: 16px !important;
+  min-height: 16px !important;
+  height: 16px;
+  margin: 0;
+  accent-color: #526b3e;
+}
+
+.listing-edit-care-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #e3e7dd;
+  border-radius: 9px;
+}
+
+.listing-edit-care-history legend {
+  padding: 0 5px;
+  color: #4a5740;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.listing-edit-care-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 8px;
+  background: #f7f9f4;
+}
+
+.listing-edit-care-entry-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #4a5740;
+  font-size: 0.72rem;
+}
+
+.listing-edit-care-entry-heading button {
+  border: 0;
+  background: transparent;
+  color: #a9473c;
+  font: inherit;
+  cursor: pointer;
+}
+
+.listing-edit-care-entry-heading button.is-active {
+  color: #526b3e;
+}
+
+.listing-edit-care-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.listing-edit-care-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #66725d;
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.listing-edit-care-actions input {
+  width: 14px !important;
+  min-height: 14px !important;
+  height: 14px;
+  accent-color: #526b3e;
+}
+
 .listing-edit-error {
   margin: 0;
   color: #b3382c;

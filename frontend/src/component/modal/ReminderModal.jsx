@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react"
 import { BellRing, CalendarDays, X } from "lucide-react"
-import toast from "react-hot-toast"
+import { saveInventoryReminder } from "../../api/api"
 import "../../styles/inventory.css"
-
-const REMINDERS_STORAGE_KEY = "agrilink-inventory-reminders-v1"
 
 function localDateString(date) {
   const year = date.getFullYear()
@@ -19,29 +17,19 @@ function isValidDateString(value) {
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
 }
 
-function getSavedReminder(itemId) {
-  try {
-    const savedReminders = JSON.parse(window.localStorage.getItem(REMINDERS_STORAGE_KEY) || "{}")
-    if (!savedReminders || typeof savedReminders !== "object" || Array.isArray(savedReminders)) {
-      throw new Error("Saved inventory reminders must be an object.")
-    }
-    return savedReminders[itemId] || null
-  } catch (error) {
-    console.error("Could not load inventory reminders:", error)
-    return null
-  }
-}
-
-function ReminderModal({ item, onClose, onSaved }) {
-  const [existingReminder] = useState(() => getSavedReminder(item.id))
+function ReminderModal({ item, reminder: existingReminder, onClose, onSaved }) {
   const [reminderDate, setReminderDate] = useState(() => {
     if (existingReminder?.reminderDate) return existingReminder.reminderDate
     const tomorrow = new Date()
     tomorrow.setDate(tomorrow.getDate() + 1)
     return localDateString(tomorrow)
   })
-  const [stockLevel, setStockLevel] = useState(existingReminder?.stockLevel ?? Math.max(1, Math.ceil(Number(item.quantity) / 2)))
+  const [stockLevel, setStockLevel] = useState(existingReminder?.stockLevel ?? Math.min(
+    Number(item.quantity),
+    Math.max(0, Math.ceil(Number(item.quantity) / 2)),
+  ))
   const [error, setError] = useState("")
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -58,7 +46,7 @@ function ReminderModal({ item, onClose, onSaved }) {
     }
   }, [onClose])
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     const parsedStockLevel = Number(stockLevel)
     const currentStock = Number(item.quantity)
@@ -71,36 +59,28 @@ function ReminderModal({ item, onClose, onSaved }) {
       setError("The reminder date cannot be in the past.")
       return
     }
-    if (!Number.isFinite(currentStock) || currentStock <= 0) {
+    if (!Number.isFinite(currentStock) || currentStock < 0) {
       setError("Current inventory stock is invalid, so a reminder cannot be set.")
       return
     }
-    if (!Number.isFinite(parsedStockLevel) || parsedStockLevel <= 0 || parsedStockLevel > currentStock) {
-      setError(`Enter a stock level greater than zero and no more than ${currentStock} ${item.unit}.`)
+    if (!Number.isFinite(parsedStockLevel) || parsedStockLevel < 0 || parsedStockLevel > currentStock) {
+      setError(`Enter a stock level from zero up to ${currentStock} ${item.unit}.`)
       return
     }
 
-    const reminder = {
-      itemId: item.id,
-      itemName: item.name,
-      reminderDate,
-      stockLevel: parsedStockLevel,
-      unit: item.unit,
-      updatedAt: new Date().toISOString(),
-    }
-
+    setSaving(true)
+    setError("")
     try {
-      const savedReminders = JSON.parse(window.localStorage.getItem(REMINDERS_STORAGE_KEY) || "{}")
-      window.localStorage.setItem(REMINDERS_STORAGE_KEY, JSON.stringify({
-        ...savedReminders,
-        [item.id]: reminder,
-      }))
-      onSaved?.(reminder)
-      toast.success(`Reminder saved for ${item.name}.`)
+      const { data } = await saveInventoryReminder(item.id, {
+        reminderDate,
+        stockLevel: parsedStockLevel,
+      })
+      onSaved?.(data.data)
       onClose()
-    } catch (storageError) {
-      console.error("Could not save inventory reminder:", storageError)
-      setError("Could not save the reminder in this browser. Please try again.")
+    } catch (saveError) {
+      setError(saveError.response?.data?.message || "Could not save the reminder. Please try again.")
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -141,7 +121,7 @@ function ReminderModal({ item, onClose, onSaved }) {
             <span className="inventory-reminder-stock-field">
               <input
                 type="number"
-                min="0.01"
+                min="0"
                 max={item.quantity}
                 step="0.01"
                 value={stockLevel}
@@ -152,11 +132,11 @@ function ReminderModal({ item, onClose, onSaved }) {
             </span>
           </label>
           <p className="inventory-reminder-current-stock">Current stock: <strong>{item.quantity} {item.unit}</strong></p>
-          <p className="inventory-reminder-preview-note">Saved in this browser preview; notifications are not sent yet.</p>
+          <p className="inventory-reminder-preview-note">You’ll receive a notification when either condition is met.</p>
           {error && <p className="inventory-dialog-error" role="alert">{error}</p>}
           <footer>
-            <button type="button" className="inventory-button-secondary" onClick={onClose}>Cancel</button>
-            <button type="submit" className="inventory-button-primary">{existingReminder ? "Update reminder" : "Save reminder"}</button>
+            <button type="button" className="inventory-button-secondary" onClick={onClose} disabled={saving}>Cancel</button>
+            <button type="submit" className="inventory-button-primary" disabled={saving}>{saving ? "Saving..." : existingReminder ? "Update reminder" : "Save reminder"}</button>
           </footer>
         </form>
       </section>

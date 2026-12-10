@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { AlertTriangle, Leaf, Plus, Sprout } from "lucide-react"
 import { useNavigate } from "react-router-dom"
-import toast from "react-hot-toast"
 import CropCard from "../component/card/CropCard"
 import CropManagementModal from "../component/modal/CropManagementModal"
 import ProgressLogsModal from "../component/modal/ProgressLogsModal"
@@ -80,7 +79,6 @@ function CropPage() {
       const { data } = await updateCropRequest(updatedCrop.id, formData)
       setCrops((previous) => previous.map((crop) => crop.id === updatedCrop.id ? data.data : crop))
       setDialog(null)
-      toast.success(`${data.data.name} updated.`)
       return data.data
     } catch (error) {
       throw new Error(error.response?.data?.message || "Could not save crop changes.", { cause: error })
@@ -92,7 +90,6 @@ function CropPage() {
       await archiveCropRequest(crop.id)
       setCrops((previous) => previous.filter((entry) => entry.id !== crop.id))
       setDialog(null)
-      toast.success(`${crop.name} moved to History.`)
       return true
     } catch (error) {
       throw new Error(error.response?.data?.message || "Could not archive this crop.", { cause: error })

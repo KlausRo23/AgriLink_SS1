@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import toast from "react-hot-toast"
 import { CROP_SPECIALTIES } from "../data/cropSpecialties"
 import { DELIVERY_MODES, normalizeDeliveryModes } from "../data/deliveryModes"
 import {
@@ -322,11 +321,6 @@ function SettingPage() {
       }
       setNotice("")
       setNoticeKind("success")
-      toast.success(activeTab === "general"
-        ? "Preferences saved."
-        : activeTab === "account"
-          ? "Account profile saved."
-          : "Farm profile saved.")
     } catch (error) {
       console.error("Could not save settings:", error)
       setNotice(error.response?.data?.message || error.message || "Settings could not be saved.")
@@ -437,7 +431,6 @@ function SettingPage() {
       setAccessToken(data.accessToken)
       setPasswords({ current: "", next: "", confirm: "" })
       setPasswordNotice("")
-      toast.success("Password changed successfully.")
     } catch (error) {
       console.error("Could not change password:", error)
       setPasswordError(error.response?.data?.message || error.message || "Could not change your password.")

@@ -472,7 +472,7 @@ html[data-appearance="dark"] .dashboard-main :is(
 }
 
 html[data-appearance="dark"] .dashboard-main :is(
-  .crop-dialog-form input, .crop-dialog-form select, .crop-dialog-form textarea,
+  .crop-dialog-form input:not([type="checkbox"]), .crop-dialog-form select, .crop-dialog-form textarea,
   .harvest-modal-form input:not([type="file"]), .harvest-modal-form select,
   .harvest-modal-form textarea
 ) {

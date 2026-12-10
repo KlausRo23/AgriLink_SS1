@@ -92,7 +92,11 @@ function NotificationBell() {
       setSaving(false)
     }
     setOpen(false)
-    navigate("/inbox", { state: { threadId: notification.referenceId } })
+    if (notification.type === "REMINDER") {
+      navigate(`/inventory/${notification.referenceId}`)
+    } else {
+      navigate("/inbox", { state: { threadId: notification.referenceId } })
+    }
   }
 
   return (

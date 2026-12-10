@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Archive, ArrowLeft, ChevronLeft, ChevronRight, CalendarDays, Camera, Check, Clock3, Droplets, Leaf, Pencil, Scissors, Sprout, SprayCan, X } from "lucide-react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
-import toast from "react-hot-toast"
 import CropManagementModal from "../component/modal/CropManagementModal"
 import RecordHarvestModal from "../component/modal/RecordHarvestModal"
 import WarningModal from "../component/modal/WarningModal"
@@ -178,7 +177,6 @@ function CropDetailPage() {
       const { data } = await updateCropRequest(updatedCrop.id, formData)
       setCrop(data.data)
       setCropDialog(null)
-      toast.success(`${data.data.name} updated.`)
     } catch (error) {
       throw new Error(error.response?.data?.message || "Could not save crop changes.", { cause: error })
     }
@@ -188,7 +186,6 @@ function CropDetailPage() {
     try {
       await archiveCropRequest(selectedCrop.id)
       setCropDialog(null)
-      toast.success(`${selectedCrop.name} moved to History.`)
       navigate("/crops")
     } catch (error) {
       throw new Error(error.response?.data?.message || "Could not archive this crop.", { cause: error })
@@ -272,7 +269,6 @@ function CropDetailPage() {
       setPhoto(null)
       setPhotoPreview("")
       setMessage("Activity saved.")
-      toast.success("Crop activity saved.")
     } catch (error) {
       setMessage(error.response?.data?.message || "Could not save crop activity.")
     }
@@ -290,12 +286,11 @@ function CropDetailPage() {
     if (data.photo) formData.set("image", data.photo)
 
     try {
-      const { data: response } = await harvestCropRequest(crop.id, formData)
+      await harvestCropRequest(crop.id, formData)
       setPendingHarvest(null)
       setIsEarlyHarvestWarningOpen(false)
       setIsHarvestModalOpen(false)
       setHarvestError("")
-      toast.success(`${response.data.crop.name} harvested and moved to Archive.`)
       navigate("/crops")
     } catch (error) {
       setHarvestError(error.response?.data?.message || "Could not record this harvest.")
@@ -540,9 +535,13 @@ function CropDetailPage() {
               <div className="crop-activity-upload-row">
                 <div className="crop-activity-upload">
                   <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
-                  <button type="button" onClick={() => photoInput.current?.click()}>
+                  <button
+                    type="button"
+                    className={photoPreview ? "has-preview" : ""}
+                    onClick={() => photoInput.current?.click()}
+                  >
                     {photoPreview ? <img src={photoPreview} alt="Activity preview" /> : <Camera size={16} />}
-                    {photo ? photo.name : "Take or upload a photo"}
+                    <span>{photo ? photo.name : "Take or upload a photo"}</span>
                   </button>
                 </div>
                 <button type="submit" className="crop-save-activity"><Check size={15} /> Save activity</button>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { Archive, Box, Check, Leaf, RotateCcw, Trash2, X } from "lucide-react"
 import { deleteArchivedItem, getArchivedItems, restoreArchivedItem } from "../../api/api"
-import toast from "react-hot-toast"
 import "../../styles/history.css"
 
 const ARCHIVE_TABS = [
@@ -125,7 +124,6 @@ function ArchiveModal({ isOpen, onClose, onChanged }) {
       await restoreArchivedItem(item.id)
       setItems((current) => current.filter((entry) => entry.id !== item.id))
       setMessage("")
-      toast.success(`${item.name} restored to your active items.`)
       await onChanged?.()
     } catch (requestError) {
       console.error("Could not restore archived item:", requestError)
@@ -144,7 +142,6 @@ function ArchiveModal({ isOpen, onClose, onChanged }) {
       await deleteArchivedItem(item.id)
       setItems((current) => current.filter((entry) => entry.id !== item.id))
       setMessage("")
-      toast.success(`${item.name} permanently deleted.`)
       setConfirmingDelete(null)
       await onChanged?.()
     } catch (requestError) {

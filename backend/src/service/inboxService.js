@@ -7,6 +7,7 @@ import Farm from "../model/Farm.js"
 import User from "../model/User.js"
 import Order from "../model/Order.js"
 import Notification from "../model/Notification.js"
+import { checkInventoryReminders } from "./reminderService.js"
 import AppError from "../utils/AppError.js"
 
 const ORDER_STATUSES = ["confirmed", "preparing", "ready", "delivered", "completed", "cancelled"]
@@ -149,6 +150,38 @@ export async function createOrderRequest(body = {}, requester) {
         orderStatus: "pending"
     })
 
+    const eventKey = `order-received:${conversation._id}`
+    try {
+        await Notification.updateOne(
+            { recipient: conversation.farmerId, eventKey },
+            {
+                $setOnInsert: {
+                    recipient: conversation.farmerId,
+                    type: "ORDER",
+                    referenceModel: "InboxConversation",
+                    referenceId: conversation._id,
+                    eventKey,
+                    title: "New order request",
+                    message: `${conversation.buyerName} requested ${conversation.quantity} ${conversation.unit} of ${conversation.listingName}.`
+                }
+            },
+            { upsert: true, runValidators: true }
+        )
+    } catch (error) {
+        if (error.code === 11000) {
+            const notificationExists = await Notification.exists({
+                recipient: conversation.farmerId,
+                eventKey
+            })
+            if (notificationExists) return presentConversation(conversation, requester)
+        }
+        await Promise.all([
+            InboxConversation.deleteOne({ _id: conversation._id }),
+            Notification.deleteOne({ recipient: conversation.farmerId, eventKey })
+        ])
+        throw error
+    }
+
     return presentConversation(conversation, requester)
 }
 
@@ -225,6 +258,7 @@ async function decreaseOrderStock(conversation) {
         throw error
     }
 
+    await checkInventoryReminders(inventory._id)
     return { listingId: listing._id, inventoryId: inventory._id, owner: conversation.farmerId, quantity }
 }
 

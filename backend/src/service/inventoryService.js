@@ -10,6 +10,7 @@ import { validateInventoryInput, parseInventoryListQuery } from "../utils/invent
 import { processInventoryPhoto, copyCropPhotoToInventory, deleteInventoryPhoto } from "../utils/imageProcessor.js"
 import { SOURCE_TYPES } from "../constant/inventory.js"
 import { archiveItem } from "./archiveService.js"
+import { checkInventoryReminders } from "./reminderService.js"
 
 const DAY_MS = 86_400_000
 
@@ -240,6 +241,7 @@ export async function updateInventory(id, body, file, requester) {
 
     const updated = item.toObject()
     await recordInventoryHistory("edited", item, previous, updated)
+    if (item.quantity !== previous.quantity) await checkInventoryReminders(item._id)
     return presentInventory(updated)
 }
 

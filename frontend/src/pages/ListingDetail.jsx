@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Minus, Plus, ShoppingBag } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import toast from "react-hot-toast"
 import ListingCareHistory from "../component/listing/ListingCareHistory"
 import { createOrder, getMarketplaceListing, getMyListing } from "../api/api"
 import { normalizeListing } from "../data/listings"
@@ -115,7 +114,6 @@ function ListingDetail() {
     setNotice("")
     try {
       const { data } = await createOrder({ listingId: listing.id, quantity })
-      toast.success("Order request sent.")
       navigate("/inbox", { state: { threadId: data.conversation.id } })
     } catch (error) {
       setNotice(error.response?.data?.message || "Could not submit this order request.")

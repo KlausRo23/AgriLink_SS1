@@ -12,6 +12,8 @@ import { validateListingInput, validateReviewNote, parseListingListQuery } from 
 import { LISTING_STATUS, LISTING_UNITS } from "../constant/listing.js"
 import { ACTIVITY_ACTIONS } from "../constant/schedule.js"
 import { archiveItem } from "./archiveService.js"
+import { processInventoryPhoto, deleteInventoryPhoto, deleteActivityPhoto } from "../utils/imageProcessor.js"
+import { parseDay } from "../utils/scheduleValidator.js"
 
 const DAY_MS = 86_400_000
 const MAX_CARE_ENTRIES = 200
@@ -19,7 +21,7 @@ const POPULATE_INVENTORY = { path: "inventory", select: "image icon quantity exp
 
 // Editing any of these means the admin should look at the listing again.
 // Changing only showCareLog does not (it only changes what buyers can see).
-const REVIEWED_FIELDS = ["price", "stock", "description"]
+const REVIEWED_FIELDS = ["price", "stock", "description", "inventoryImage", "careHistory"]
 
 async function recordListingHistory(action, listing, previousState = null) {
     try {
@@ -51,6 +53,8 @@ const utcDay = (date) => {
     const d = new Date(date)
     return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
 }
+
+const parseCareDate = (value) => parseDay(value)
 
 // Owner-only. The query itself is scoped to the requester, so another farmer's listing is simply "not found".
 async function findOwnListingOrFail(id, requester) {
@@ -260,7 +264,7 @@ export async function getOwnListing(id, requester) {
     return { ...withSeller, isOwner: true }
 }
 
-export async function updateListing(id, body, requester) {
+export async function updateListing(id, body, file, requester) {
     const listing = await findOwnListingOrFail(id, requester)
     const previous = listing.toObject()
 
@@ -271,28 +275,94 @@ export async function updateListing(id, body, requester) {
     const { data, errors, isValid } = validateListingInput(body, { partial: true })
     if (!isValid) throw new AppError("Validation failed", 400, errors)
 
-    if (Object.keys(data).length === 0) {
+    let careHistory = null
+    if (typeof body.careHistory === "string" && body.careHistory.trim()) {
+        try {
+            careHistory = JSON.parse(body.careHistory)
+        } catch {
+            throw new AppError("Care history has an invalid format", 400)
+        }
+        if (!Array.isArray(careHistory)) {
+            throw new AppError("Care history has an invalid format", 400)
+        }
+    }
+
+    const removeImage = body.removeImage === "true" || body.removeImage === true
+    if (Object.keys(data).length === 0 && !file && !removeImage && careHistory === null) {
         throw new AppError("Nothing to update", 400)
     }
 
     const inventory = await Inventory.findOne({ _id: listing.inventory, owner: requester.id })
     assertInventoryCanBackListing(inventory, data.stock ?? listing.stock)
 
-    const needsReview = REVIEWED_FIELDS.some(
-        (field) => field in data && data[field] !== listing[field]
+    let needsReview = (
+        REVIEWED_FIELDS.slice(0, 3).some((field) => field in data && data[field] !== listing[field])
+        || Boolean(file)
+        || removeImage
     )
 
     listing.set(data)
 
-    // Changing price, stock or description on an approved listing sends it back for another review
+    const oldImage = inventory.image
+    let newImage = null
+    if (file) newImage = await processInventoryPhoto(file.buffer)
+    if (file) inventory.image = newImage
+    else if (removeImage) inventory.image = null
+
+    let careHistoryChanged = false
+    if (careHistory !== null) {
+        if (!listing.crop) throw new AppError("This listing has no crop care history to edit", 409)
+
+        const existingEntries = await Schedule.find({ crop: listing.crop, owner: requester.id }).lean()
+        const existingByDate = new Map(existingEntries.map((entry) => [dayKey(entry.date), entry]))
+
+        for (const change of careHistory) {
+            if (!change || typeof change !== "object" || typeof change.date !== "string") {
+                throw new AppError("Care history contains an invalid entry", 400)
+            }
+            const date = parseCareDate(change.date)
+            if (!date) throw new AppError("Care history contains an invalid date", 400)
+
+            const existing = existingByDate.get(change.date)
+            if (!existing) continue
+
+            const actions = Array.isArray(change.actions)
+                ? [...new Set(change.actions)].filter((action) => ACTIVITY_ACTIONS.includes(action))
+                : existing.actions
+            const note = typeof change.note === "string" ? change.note.trim().slice(0, 200) : existing.note
+            const removePhoto = change.removePhoto === true
+            if (
+                JSON.stringify(actions) !== JSON.stringify(existing.actions)
+                || note !== (existing.note || "")
+                || (removePhoto && existing.photo)
+            ) careHistoryChanged = true
+            await Schedule.updateOne(
+                { _id: existing._id, crop: listing.crop, owner: requester.id },
+                { $set: { actions, note, ...(removePhoto ? { photo: null } : {}) } }
+            )
+            if (removePhoto) await deleteActivityPhoto(existing.photo)
+        }
+    }
+
+    needsReview = needsReview || careHistoryChanged
+
+    // Listing content changes send an approved listing back for another review.
     if (needsReview && listing.status === LISTING_STATUS.APPROVED) {
         listing.status = LISTING_STATUS.PENDING
         clearReview(listing)
     }
 
-    await listing.save()
+    try {
+        await listing.save()
+        if (file || removeImage) await inventory.save()
+    } catch (err) {
+        await deleteInventoryPhoto(newImage)
+        throw err
+    }
+
+    if (file || removeImage) await deleteInventoryPhoto(oldImage)
     await recordListingHistory("edited", listing, previous)
-    return loadPresented(listing._id, { withQuantity: true })
+    return loadPresented(listing._id, { withQuantity: true, withCareLog: true })
 }
 
 // After the admin returned it: the farmer fixed it and sends it back for review

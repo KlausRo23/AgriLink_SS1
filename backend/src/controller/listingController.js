@@ -47,7 +47,7 @@ export async function getMyListing(req, res) {
 
 export async function editListing(req, res) {
     try {
-        const listing = await listingService.updateListing(req.params.id, req.body, req.user)
+        const listing = await listingService.updateListing(req.params.id, req.body, req.file, req.user)
         return res.status(200).json({ success: true, message: "Listing updated", data: listing })
     } catch (err) {
         return handleError(res, err)

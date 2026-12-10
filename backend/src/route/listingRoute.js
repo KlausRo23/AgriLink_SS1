@@ -2,6 +2,7 @@ import express from "express"
 import { verifyAccessToken } from "../middleware/auth.js"
 import authorize from "../middleware/verifyRoles.js"
 import isFarmer from "../middleware/isFarmer.js"
+import uploadCropPhoto from "../middleware/uploadCropPhoto.js"
 //import checkListingOwnership from "../middleware/checkListingOwnership.js"
 import { ROLES, ADMIN_ROLES } from "../constant/roles.js"
 import {
@@ -60,7 +61,7 @@ router.post("/submit-listing",
     verifyAccessToken, isFarmer, createListing)
 
 router.put("/edit-listing/:id",
-    verifyAccessToken, isFarmer, /*checkListingOwnership,*/ editListing)
+    verifyAccessToken, isFarmer, uploadCropPhoto, /*checkListingOwnership,*/ editListing)
 
 router.patch("/resubmit-listing/:id",
     verifyAccessToken, isFarmer, /*checkListingOwnership,*/ resubmitListing)

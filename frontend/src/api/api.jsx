@@ -1,4 +1,5 @@
 import axios from "axios"
+import toast from "react-hot-toast"
 
 const ACCESS_TOKEN_KEY = "agrilink.accessToken"
 const AUTH_CHANGE_EVENT = "agrilink:auth-change"
@@ -43,14 +44,30 @@ function attachToken(config) {
 api.interceptors.request.use(attachToken)
 authApi.interceptors.request.use(attachToken)
 
-// No refresh endpoint on SS1: an expired or invalid token just means "log in again"
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && getAccessToken()) clearAccessToken()
-    return Promise.reject(error)
-  },
-)
+const MUTATION_METHODS = new Set(["post", "put", "patch", "delete"])
+
+function showMutationSuccess(response) {
+  if (MUTATION_METHODS.has(response.config?.method?.toLowerCase())) {
+    const message = response.data?.message
+    toast.success(typeof message === "string" && message.trim() ? message : "Changes saved.")
+  }
+  return response
+}
+
+function showMutationError(error) {
+  if (MUTATION_METHODS.has(error.config?.method?.toLowerCase())) {
+    const message = error.response?.data?.message
+    toast.error(typeof message === "string" && message.trim() ? message : "Could not complete this action.")
+  }
+  return Promise.reject(error)
+}
+
+// No refresh endpoint on SS1: an expired or invalid token just means "log in again".
+api.interceptors.response.use(showMutationSuccess, (error) => {
+  if (error.response?.status === 401 && getAccessToken()) clearAccessToken()
+  return showMutationError(error)
+})
+authApi.interceptors.response.use(showMutationSuccess, showMutationError)
 
 export function setAccessToken(accessToken) {
   window.sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
@@ -232,6 +249,18 @@ export function markNotificationRead(id) {
 
 export function markAllNotificationsRead() {
   return api.patch("/notifications/read-all")
+}
+
+export function getInventoryReminder(inventoryId) {
+  return api.get(`/reminders/${inventoryId}`)
+}
+
+export function saveInventoryReminder(inventoryId, reminder) {
+  return api.put(`/reminders/${inventoryId}`, reminder)
+}
+
+export function deleteInventoryReminder(inventoryId) {
+  return api.delete(`/reminders/${inventoryId}`)
 }
 
 export function createInboxOrderRequest(request) {

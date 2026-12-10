@@ -25,9 +25,11 @@ import messageRoute from "./route/messageRoute.js"
 import orderRoute from "./route/orderRoute.js"
 import historyRoute from "./route/historyRoute.js"
 import notificationRoute from "./route/notificationRoute.js"
+import reminderRoute from "./route/reminderRoute.js"
 import internalRoute from "./route/internalRoute.js"
 import adminActivityRoute from "./route/adminActivityRoute.js"
 import { globalLimit } from "./middleware/rateLimit.js"
+import { startReminderScheduler } from "./service/reminderService.js"
 
 dotenv.config()
 
@@ -102,12 +104,14 @@ app.use("/api/messages", messageRoute)
 app.use("/api/orders", orderRoute)
 app.use("/api/history", historyRoute)
 app.use("/api/notifications", notificationRoute)
+app.use("/api/reminders", reminderRoute)
 app.use("/api/internal", internalRoute)
 app.use("/api/admin-activity", adminActivityRoute)
 app.use("/api/", listingRoute)
 
 conDB()
     .then(() => {
+        startReminderScheduler()
         app.listen(PORT, "0.0.0.0", () => {
             console.log("Connected to Port: ", PORT)
         })
