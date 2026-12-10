@@ -1,11 +1,17 @@
 import crypto from "crypto"
-import fs from "fs/promises"
 import path from "path"
+import { Readable } from "node:stream"
+import { pipeline } from "node:stream/promises"
+import mongoose from "mongoose"
 import sharp from "sharp"
 import AppError from "./appError.js"
 
-const UPLOAD_ROOT = path.join(process.cwd(), "uploads", "verification")
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
+
+const getBucket = () => new mongoose.mongo.GridFSBucket(
+    mongoose.connection.db,
+    { bucketName: "verificationFiles" }
+)
 
 export async function storeVerificationFile(file, { allowPdf = false } = {}) {
     if (!file?.buffer?.length) throw new AppError("Uploaded file is empty", 400)
@@ -34,18 +40,28 @@ export async function storeVerificationFile(file, { allowPdf = false } = {}) {
         extension = "webp"
     }
 
-    await fs.mkdir(UPLOAD_ROOT, { recursive: true })
     const filename = `${crypto.randomBytes(16).toString("hex")}.${extension}`
-    await fs.writeFile(path.join(UPLOAD_ROOT, filename), bytes, { flag: "wx" })
+    const contentType = extension === "pdf" ? "application/pdf" : "image/webp"
+    await pipeline(
+        Readable.from([bytes]),
+        getBucket().openUploadStream(filename, { metadata: { contentType } })
+    )
     return `/uploads/verification/${filename}`
 }
 
 export async function deleteVerificationFile(relativePath) {
     if (!relativePath) return
-    const filename = path.basename(relativePath)
-    try {
-        await fs.unlink(path.join(UPLOAD_ROOT, filename))
-    } catch (error) {
-        if (error.code !== "ENOENT") throw error
-    }
+    const bucket = getBucket()
+    const files = await bucket.find({ filename: path.basename(relativePath) }).toArray()
+    await Promise.all(files.map((file) => bucket.delete(file._id)))
+}
+
+export async function readVerificationFile(relativePath) {
+    const bucket = getBucket()
+    const [file] = await bucket.find({ filename: path.basename(relativePath) }).toArray()
+    if (!file) throw new AppError("Verification file not found", 404)
+
+    const chunks = []
+    for await (const chunk of bucket.openDownloadStream(file._id)) chunks.push(chunk)
+    return { bytes: Buffer.concat(chunks), contentType: file.metadata.contentType }
 }

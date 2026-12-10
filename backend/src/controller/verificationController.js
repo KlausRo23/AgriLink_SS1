@@ -66,20 +66,16 @@ export async function getFarmerVerification(req, res) {
 
 export async function getVerificationFile(req, res) {
     try {
-        const filePath = await verificationService.getVerificationFile(
+        const { bytes, contentType } = await verificationService.getVerificationFile(
             req.params.id,
             req.params.fileType
         )
-        return res.sendFile(filePath, {
-            headers: { "Content-Disposition": "inline" }
-        }, (error) => {
-            if (!error || res.headersSent) return
-            if (error.code === "ENOENT") {
-                return res.status(404).json({ success: false, message: "Verification file not found", data: null })
-            }
-            console.error("Could not send verification file:", error)
-            return res.status(500).json({ success: false, message: "Internal server error", data: null })
+        res.set({
+            "Content-Type": contentType,
+            "Content-Disposition": "inline",
+            "Cache-Control": "private, no-store"
         })
+        return res.send(bytes)
     } catch (error) {
         return handleError(res, error)
     }

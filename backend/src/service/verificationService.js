@@ -2,9 +2,8 @@ import Farmer from "../model/Farmer.js"
 import Farm from "../model/Farm.js"
 import Verification from "../model/Verification.js"
 import AppError from "../utils/appError.js"
-import { deleteVerificationFile, storeVerificationFile } from "../utils/verificationStorage.js"
+import { deleteVerificationFile, readVerificationFile, storeVerificationFile } from "../utils/verificationStorage.js"
 import mongoose from "mongoose"
-import path from "node:path"
 import { sanitizeInput } from "../utils/sanitizeInput.js"
 
 const VERIFICATION_STATUSES = ["pending", "approved", "rejected"]
@@ -202,12 +201,7 @@ export async function getVerificationFile(id, fileType) {
     const relativePath = verification[fileType]
     if (!relativePath) throw new AppError("Verification file not found", 404)
 
-    return path.join(
-        process.cwd(),
-        "uploads",
-        "verification",
-        path.basename(relativePath)
-    )
+    return readVerificationFile(relativePath)
 }
 
 export async function reviewVerification(id, status, rawRemarks, reviewer) {
