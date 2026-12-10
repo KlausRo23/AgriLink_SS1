@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Archive, ArrowLeft, Building2, CalendarDays, Check, Inbox, MapPin, MessageCircle,
   MoreVertical, PackageCheck, Search, Send, ShieldCheck, UserRound, X,
@@ -7,6 +7,7 @@ import { useLocation } from "react-router-dom"
 import {
   cancelOrder,
   confirmInboxDelivery,
+  getBuyerDetails,
   getInboxConversation,
   getInboxConversations,
   respondToInboxRequest,
@@ -62,6 +63,75 @@ function matchesInboxFilter(thread, filter) {
   return true
 }
 
+function formatBuyerDate(value) {
+  if (!value) return "Not available"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? "Not available"
+    : date.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })
+}
+
+function BuyerProfileContent({ buyer, thread, loading, error }) {
+  const orderHistory = Array.isArray(buyer?.orderHistory) ? buyer.orderHistory : []
+  const name = buyer?.name || thread.buyer?.fullName || thread.customerName
+
+  return (
+    <>
+      <div className="inbox-buyer-modal-profile">
+        <div className="inbox-request-avatar">
+          {buyer?.profileImage
+            ? <img src={buyer.profileImage} alt="" />
+            : <UserRound size={30} aria-hidden="true" />}
+        </div>
+        <div>
+          <h3>{name}</h3>
+          <span>{buyer?.businessName || thread.buyer?.businessName || "Customer"}</span>
+        </div>
+      </div>
+      {loading && <p className="inbox-buyer-loading" role="status">Loading buyer details…</p>}
+      {error && <p className="inbox-buyer-error" role="alert">{error}</p>}
+      <dl className="inbox-buyer-details">
+        <div><dt>Email</dt><dd>{buyer?.email || "Not provided"}</dd></div>
+        <div><dt>Contact number</dt><dd>{buyer?.mobileNumber || buyer?.contactNumber || "Not provided"}</dd></div>
+        <div><dt>Location</dt><dd>{buyer?.location || thread.buyer?.location || "Not provided"}</dd></div>
+        <div><dt>AgriLink member since</dt><dd>{formatBuyerDate(buyer?.registeredAt)}</dd></div>
+        <div><dt>Orders with you</dt><dd>{buyer ? orderHistory.length : "—"}</dd></div>
+      </dl>
+      {buyer?.deliveryAddress && (
+        <p className="inbox-buyer-private-note">Latest delivery address: {buyer.deliveryAddress}</p>
+      )}
+      {buyer && (
+        <section className="inbox-buyer-order-history" aria-label="Buyer order history">
+          <h3>Order history with you</h3>
+          {orderHistory.length === 0
+            ? <p>No previous orders with this farmer.</p>
+            : (
+              <ul>
+                {orderHistory.map((order) => (
+                  <li key={order.id}>
+                    <div>
+                      <strong>{order.item || order.items?.map((item) => item.name).join(", ") || "Order"}</strong>
+                      <span>
+                        {order.quantity
+                          ? `${order.quantity} ${order.unit || "units"}`
+                          : order.items?.map((item) => `${item.quantity} ${item.unit || "units"}`).join(", ")}
+                      </span>
+                    </div>
+                    <div>
+                      <span>{getOrderStatusLabel(order.status)}</span>
+                      <time dateTime={order.createdAt}>{formatBuyerDate(order.createdAt)}</time>
+                    </div>
+                    {typeof order.totalAmount === "number" && <b>{money.format(order.totalAmount)}</b>}
+                  </li>
+                ))}
+              </ul>
+            )}
+        </section>
+      )}
+    </>
+  )
+}
+
 function InboxPage() {
   const location = useLocation()
   const [threads, setThreads] = useState([])
@@ -76,10 +146,18 @@ function InboxPage() {
   const [mobileDetailOpen, setMobileDetailOpen] = useState(Boolean(location.state?.threadId))
   const [buyerDialogOpen, setBuyerDialogOpen] = useState(false)
   const [orderDetailsDialogOpen, setOrderDetailsDialogOpen] = useState(false)
+  const [buyerProfile, setBuyerProfile] = useState(null)
+  const [buyerProfileThreadId, setBuyerProfileThreadId] = useState(null)
+  const [buyerProfileLoading, setBuyerProfileLoading] = useState(false)
+  const [buyerProfileError, setBuyerProfileError] = useState("")
+  const buyerProfileRequestRef = useRef(0)
   const [pendingOrderStatus, setPendingOrderStatus] = useState(null)
   const [pendingRequestAction, setPendingRequestAction] = useState(null)
   const [notice, setNotice] = useState("")
   const selectedThread = threads.find((thread) => thread.id === selectedId)
+  const currentBuyerProfile = buyerProfileThreadId === selectedThread?.id ? buyerProfile : null
+  const currentBuyerProfileLoading = buyerProfileThreadId === selectedThread?.id && buyerProfileLoading
+  const currentBuyerProfileError = buyerProfileThreadId === selectedThread?.id ? buyerProfileError : ""
   const pendingCount = threads.filter((thread) => thread.status === "pending" && !thread.archived).length
   const activeOrdersCount = threads.filter((thread) => matchesInboxFilter(thread, "active-orders")).length
   const deliveredCount = threads.filter((thread) => matchesInboxFilter(thread, "delivered")).length
@@ -169,6 +247,32 @@ function InboxPage() {
       return !query || `${thread.customerName} ${thread.listingName} ${thread.messages.at(-1)?.text}`.toLowerCase().includes(query)
     })
   }, [filter, search, threads])
+
+  async function loadBuyerProfile(thread) {
+    const requestId = ++buyerProfileRequestRef.current
+    setBuyerProfileThreadId(thread.id)
+    setBuyerProfile(null)
+    setBuyerProfileError("")
+    setBuyerProfileLoading(true)
+    if (!thread.buyer?.id) {
+      setBuyerProfileError("This conversation does not include a buyer account ID.")
+      setBuyerProfileLoading(false)
+      return
+    }
+    try {
+      const { data } = await getBuyerDetails(thread.buyer.id)
+      if (!data?.buyer || typeof data.buyer !== "object") {
+        throw new Error("The buyer profile response has an invalid format.")
+      }
+      if (requestId === buyerProfileRequestRef.current) setBuyerProfile(data.buyer)
+    } catch (error) {
+      if (requestId === buyerProfileRequestRef.current) {
+        setBuyerProfileError(error.response?.data?.message || error.message || "Could not load buyer details.")
+      }
+    } finally {
+      if (requestId === buyerProfileRequestRef.current) setBuyerProfileLoading(false)
+    }
+  }
 
   async function mutateThread(request) {
     setSaving(true)
@@ -281,6 +385,11 @@ function InboxPage() {
   }
 
   function selectThread(threadId) {
+    buyerProfileRequestRef.current += 1
+    setBuyerProfile(null)
+    setBuyerProfileThreadId(null)
+    setBuyerProfileLoading(false)
+    setBuyerProfileError("")
     setSelectedId(threadId)
     setMobileDetailOpen(true)
     setDraft("")
@@ -369,7 +478,10 @@ function InboxPage() {
                     <button
                       type="button"
                       className="inbox-order-details-button"
-                      onClick={() => setOrderDetailsDialogOpen(true)}
+                      onClick={() => {
+                        setOrderDetailsDialogOpen(true)
+                        void loadBuyerProfile(selectedThread)
+                      }}
                       aria-label="View buyer and order details"
                       title="Buyer and order details"
                     >
@@ -416,7 +528,16 @@ function InboxPage() {
                         <p>Accept the order to open a conversation with this buyer.</p>
                         <div>
                           <button type="button" className="inbox-decline-button" onClick={() => setPendingRequestAction({ threadId: selectedThread.id, action: "reject" })} disabled={saving}><X size={15} /> Reject</button>
-                          <button type="button" className="inbox-view-buyer-button" onClick={() => setBuyerDialogOpen(true)}><UserRound size={15} /> View buyer</button>
+                          <button
+                            type="button"
+                            className="inbox-view-buyer-button"
+                            onClick={() => {
+                              setBuyerDialogOpen(true)
+                              void loadBuyerProfile(selectedThread)
+                            }}
+                          >
+                            <UserRound size={15} /> View buyer
+                          </button>
                           <button type="button" className="inbox-accept-button" onClick={() => setPendingRequestAction({ threadId: selectedThread.id, action: "accept" })} disabled={saving}><Check size={15} /> Accept</button>
                         </div>
                       </div>
@@ -544,21 +665,12 @@ function InboxPage() {
               <div><span>Buyer profile</span><h2 id="inbox-buyer-modal-title">About the buyer</h2></div>
               <button type="button" onClick={() => setBuyerDialogOpen(false)} aria-label="Close buyer profile"><X size={19} /></button>
             </header>
-            <div className="inbox-buyer-modal-profile">
-              <div className="inbox-request-avatar">
-                {selectedThread.buyer?.avatarUrl
-                  ? <img src={selectedThread.buyer.avatarUrl} alt="" />
-                  : <UserRound size={30} aria-hidden="true" />}
-              </div>
-              <div><h3>{selectedThread.buyer?.fullName || selectedThread.customerName}</h3><span>{selectedThread.buyer?.businessName || selectedThread.customerName}</span></div>
-            </div>
-            <dl className="inbox-buyer-details">
-              <div><dt>Buyer type</dt><dd>{selectedThread.buyer?.customerType || "Customer"}</dd></div>
-              <div><dt>Location</dt><dd>{selectedThread.buyer?.location || "Not provided"}</dd></div>
-              <div><dt>AgriLink member since</dt><dd>{selectedThread.buyer?.memberSince || "Not available"}</dd></div>
-              <div><dt>Previous orders</dt><dd>{selectedThread.buyer?.orderCount ?? 0}</dd></div>
-            </dl>
-            <p className="inbox-buyer-private-note">Buyer details are supplied with the order request and attached to this conversation.</p>
+            <BuyerProfileContent
+              buyer={currentBuyerProfile}
+              thread={selectedThread}
+              loading={currentBuyerProfileLoading}
+              error={currentBuyerProfileError}
+            />
             <footer><button type="button" onClick={() => setBuyerDialogOpen(false)}>Close</button></footer>
           </section>
         </div>
@@ -572,23 +684,12 @@ function InboxPage() {
               <div><span>Conversation details</span><h2 id="inbox-order-details-title">Buyer and order</h2></div>
               <button type="button" onClick={() => setOrderDetailsDialogOpen(false)} aria-label="Close buyer and order details"><X size={19} /></button>
             </header>
-            <div className="inbox-buyer-modal-profile">
-              <div className="inbox-request-avatar">
-                {selectedThread.buyer?.avatarUrl
-                  ? <img src={selectedThread.buyer.avatarUrl} alt="" />
-                  : <UserRound size={30} aria-hidden="true" />}
-              </div>
-              <div>
-                <h3>{selectedThread.buyer?.fullName || selectedThread.customerName}</h3>
-                <span>{selectedThread.buyer?.businessName || selectedThread.customerName}</span>
-              </div>
-            </div>
-            <dl className="inbox-buyer-details">
-              <div><dt>Buyer type</dt><dd>{selectedThread.buyer?.customerType || "Customer"}</dd></div>
-              <div><dt>Location</dt><dd>{selectedThread.buyer?.location || "Not provided"}</dd></div>
-              <div><dt>AgriLink member since</dt><dd>{selectedThread.buyer?.memberSince || "Not available"}</dd></div>
-              <div><dt>Previous orders</dt><dd>{selectedThread.buyer?.orderCount ?? 0}</dd></div>
-            </dl>
+            <BuyerProfileContent
+              buyer={currentBuyerProfile}
+              thread={selectedThread}
+              loading={currentBuyerProfileLoading}
+              error={currentBuyerProfileError}
+            />
             <section className="inbox-modal-order-details" aria-label="Order details">
               <h3>Order details</h3>
               <dl>
@@ -602,7 +703,7 @@ function InboxPage() {
                 <div className="inbox-modal-order-total"><dt>Order subtotal</dt><dd>{money.format(selectedThread.subtotal ?? selectedThread.quantity * selectedThread.listingPrice)}</dd></div>
               </dl>
             </section>
-            <p className="inbox-buyer-private-note">Buyer details are supplied with the order request and attached to this conversation.</p>
+            <p className="inbox-buyer-private-note">Only buyer details and orders shared with you are shown.</p>
             <footer><button type="button" onClick={() => setOrderDetailsDialogOpen(false)}>Close</button></footer>
           </section>
         </div>

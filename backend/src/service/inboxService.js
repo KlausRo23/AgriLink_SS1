@@ -58,6 +58,7 @@ export function presentConversation(conversation, requester) {
         isFarmer: ownAsFarmer,
         customerName: ownAsFarmer ? conversation.buyerName : conversation.farmName || conversation.farmerName,
         buyer: {
+            id: conversation.buyerId,
             fullName: conversation.buyerName,
             businessName: conversation.buyerBusinessName || conversation.buyerName,
             location: conversation.buyerLocation || "Buyer location not provided",

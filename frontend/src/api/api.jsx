@@ -6,6 +6,7 @@ const AUTH_CHANGE_EVENT = "agrilink:auth-change"
 const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/+$/, "")
 // "/ss1/api" is proxied to SS1's ngrok URL by vite.config.js
 const AUTH_API_BASE_URL = (import.meta.env.VITE_AUTH_API_URL || "/ss1/api").replace(/\/+$/, "")
+const SS3_API_BASE_URL = "/ss3/api"
 const PRIVACY_POLICY_VERSION = import.meta.env.VITE_PRIVACY_POLICY_VERSION || "2026-11-09"
 const API_URL = new URL(API_BASE_URL)
 const API_ORIGIN = API_URL.origin
@@ -21,6 +22,13 @@ const api = axios.create({
 
 const authApi = axios.create({
   baseURL: AUTH_API_BASE_URL,
+  headers: {
+    "ngrok-skip-browser-warning": "true",
+  },
+})
+
+const ss3Api = axios.create({
+  baseURL: SS3_API_BASE_URL,
   headers: {
     "ngrok-skip-browser-warning": "true",
   },
@@ -43,6 +51,7 @@ function attachToken(config) {
 
 api.interceptors.request.use(attachToken)
 authApi.interceptors.request.use(attachToken)
+ss3Api.interceptors.request.use(attachToken)
 
 const MUTATION_METHODS = new Set(["post", "put", "patch", "delete"])
 
@@ -68,6 +77,13 @@ api.interceptors.response.use(showMutationSuccess, (error) => {
   return showMutationError(error)
 })
 authApi.interceptors.response.use(showMutationSuccess, showMutationError)
+ss3Api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && getAccessToken()) clearAccessToken()
+    return Promise.reject(error)
+  }
+)
 
 export function setAccessToken(accessToken) {
   window.sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken)
@@ -237,6 +253,10 @@ export function getInboxConversations() {
 
 export function getInboxConversation(id) {
   return api.get(`/inbox/${id}`)
+}
+
+export function getBuyerDetails(id) {
+  return ss3Api.get(`/buyers/${id}`)
 }
 
 export function getNotifications() {

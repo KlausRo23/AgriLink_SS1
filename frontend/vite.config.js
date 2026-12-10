@@ -23,6 +23,18 @@ server: {
         proxy.on("error", (err) => console.log("[proxy] error:", err.message));
       },
     },
+    "/ss3": {
+      target: "https://scrambler-underline-showroom.ngrok-free.dev/",
+      changeOrigin: true,
+      secure: true,
+      rewrite: (path) => path.replace(/^\/ss3/, ""),
+      headers: { "ngrok-skip-browser-warning": "true" },
+      configure: (proxy) => {
+        proxy.on("proxyReq", (proxyReq) => {
+          proxyReq.removeHeader("origin");
+        });
+      },
+    },
   },
 },
 });

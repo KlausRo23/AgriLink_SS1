@@ -725,7 +725,8 @@
 
 .inbox-buyer-modal {
   width: min(440px, 100%);
-  overflow: hidden;
+  max-height: min(90vh, 760px);
+  overflow-y: auto;
   border: 1px solid #e7e9e1;
   border-radius: 14px;
   background: #fff;
@@ -947,6 +948,78 @@
   color: #858d7e;
   font-size: 0.62rem;
   line-height: 1.45;
+}
+
+.inbox-buyer-loading,
+.inbox-buyer-error {
+  margin: 0 20px 12px;
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.inbox-buyer-loading {
+  color: #697d4a;
+}
+
+.inbox-buyer-error {
+  color: #a25043;
+}
+
+.inbox-buyer-order-history {
+  margin: 0 20px 16px;
+  padding: 12px;
+  border: 1px solid #e8e6d9;
+  border-radius: 9px;
+  background: #fffefa;
+}
+
+.inbox-buyer-order-history h3 {
+  margin: 0 0 9px;
+  color: #4b5e3d;
+  font-size: 0.75rem;
+}
+
+.inbox-buyer-order-history > p {
+  margin: 0;
+  color: #828574;
+  font-size: 0.65rem;
+}
+
+.inbox-buyer-order-history ul {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inbox-buyer-order-history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  padding-top: 9px;
+  border-top: 1px solid #eeece2;
+  font-size: 0.63rem;
+}
+
+.inbox-buyer-order-history li > div {
+  display: grid;
+  gap: 3px;
+}
+
+.inbox-buyer-order-history li strong {
+  color: #465438;
+}
+
+.inbox-buyer-order-history li span,
+.inbox-buyer-order-history li time {
+  color: #828574;
+}
+
+.inbox-buyer-order-history li > b {
+  grid-column: 2;
+  color: #657747;
+  text-align: right;
 }
 
 .inbox-buyer-modal > footer {
@@ -1459,7 +1532,8 @@ html[data-appearance="dark"] .inbox-chat-pane {
 html[data-appearance="dark"] .inbox-request-buyer,
 html[data-appearance="dark"] .inbox-request-order,
 html[data-appearance="dark"] .inbox-buyer-modal,
-html[data-appearance="dark"] .inbox-status-confirm-modal {
+html[data-appearance="dark"] .inbox-status-confirm-modal,
+html[data-appearance="dark"] .inbox-buyer-order-history {
   border-color: #405b43;
   background: #263c2d;
 }
@@ -1471,6 +1545,8 @@ html[data-appearance="dark"] .inbox-request-total strong,
 html[data-appearance="dark"] .inbox-buyer-modal > header h2,
 html[data-appearance="dark"] .inbox-buyer-modal-profile h3,
 html[data-appearance="dark"] .inbox-buyer-details dd,
+html[data-appearance="dark"] .inbox-buyer-order-history h3,
+html[data-appearance="dark"] .inbox-buyer-order-history li strong,
 html[data-appearance="dark"] .inbox-modal-order-details h3,
 html[data-appearance="dark"] .inbox-modal-order-details dd,
 html[data-appearance="dark"] .inbox-status-confirm-modal h2,
@@ -1485,6 +1561,7 @@ html[data-appearance="dark"] .inbox-request-total {
 
 html[data-appearance="dark"] .inbox-request-note,
 html[data-appearance="dark"] .inbox-buyer-private-note,
+html[data-appearance="dark"] .inbox-buyer-order-history,
 html[data-appearance="dark"] .inbox-modal-order-details {
   background: #303c2f;
   color: #c1cbbd;
@@ -1496,6 +1573,16 @@ html[data-appearance="dark"] .inbox-request-buyer-copy strong,
 html[data-appearance="dark"] .inbox-request-order-grid > div > span,
 html[data-appearance="dark"] .inbox-request-note > span,
 html[data-appearance="dark"] .inbox-buyer-details dt {
+  color: #aab6a7;
+}
+
+html[data-appearance="dark"] .inbox-buyer-order-history li {
+  border-color: #405b43;
+}
+
+html[data-appearance="dark"] .inbox-buyer-order-history li span,
+html[data-appearance="dark"] .inbox-buyer-order-history li time,
+html[data-appearance="dark"] .inbox-buyer-order-history > p {
   color: #aab6a7;
 }
 
