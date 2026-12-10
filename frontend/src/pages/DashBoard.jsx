@@ -25,6 +25,12 @@ const compactSalesCurrency = new Intl.NumberFormat("en-PH", {
   maximumFractionDigits: 1,
 })
 
+const SALES_PERIODS = [
+  { value: "monthly", label: "Monthly", dataKey: "months", unit: "month" },
+  { value: "quarterly", label: "Quarterly", dataKey: "quarters", unit: "quarter" },
+  { value: "yearly", label: "Yearly", dataKey: "years", unit: "year" },
+]
+
 const REGION_LABELS = {
   ncr: "NCR (Metro Manila)",
   car: "CAR (Cordillera)",
@@ -148,24 +154,24 @@ function StockChart({ items }) {
   )
 }
 
-function SalesLineChart({ months }) {
+function SalesLineChart({ periods, periodLabel }) {
   const width = 600
   const height = 190
   const left = 64
   const right = 590
   const top = 12
   const bottom = 150
-  const max = Math.max(...months.map((month) => month.total), 1)
-  const points = months.map((month, index) => ({
-    ...month,
-    x: left + (index * (right - left)) / (months.length - 1),
-    y: bottom - (month.total / max) * (bottom - top),
+  const max = Math.max(...periods.map((period) => period.total), 1)
+  const points = periods.map((period, index) => ({
+    ...period,
+    x: left + (index * (right - left)) / Math.max(periods.length - 1, 1),
+    y: bottom - (period.total / max) * (bottom - top),
   }))
   const line = points.map(({ x, y }) => `${x},${y}`).join(" ")
 
   return (
     <div className="sales-chart-wrap">
-      <svg className="sales-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Monthly completed order sales: ${months.map(({ label, total }) => `${label} ${salesCurrency.format(total)}`).join(", ")}`}>
+      <svg className="sales-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${periodLabel} completed order sales: ${periods.map(({ label, total }) => `${label} ${salesCurrency.format(total)}`).join(", ")}`}>
         {[0, 1, 2, 3].map((step) => {
           const value = (max / 3) * step
           const y = bottom - (value / max) * (bottom - top)
@@ -180,7 +186,7 @@ function SalesLineChart({ months }) {
         {points.map(({ key, x, y }) => <circle className="sales-point" key={key} cx={x} cy={y} r={4} />)}
       </svg>
       <div className="sales-x-axis" aria-hidden="true">
-        {months.map(({ key, label }) => <span key={key}>{label}</span>)}
+        {periods.map(({ key, label }) => <span key={key}>{label}</span>)}
       </div>
     </div>
   )
@@ -192,6 +198,7 @@ function Dashboard() {
   const [profileTab, setProfileTab] = useState("account")
   const [dashboard, setDashboard] = useState(null)
   const [salesData, setSalesData] = useState(null)
+  const [salesPeriod, setSalesPeriod] = useState("monthly")
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
 
@@ -228,6 +235,8 @@ function Dashboard() {
   const inventoryCount = summary?.inventoryCount || 0
   const stocks = dashboard?.stocks || []
   const recentListings = dashboard?.recentListings || []
+  const selectedSalesPeriod = SALES_PERIODS.find(({ value }) => value === salesPeriod) || SALES_PERIODS[0]
+  const salesPeriods = salesData?.[selectedSalesPeriod.dataKey] || []
   const listings = summary?.listings || { pending: 0, approved: 0, rejected: 0, returned: 0 }
   const freshEnd = inventoryCount ? (freshness.fresh / inventoryCount) * 100 : 0
   const nearEnd = inventoryCount ? ((freshness.fresh + freshness.nearSpoiling) / inventoryCount) * 100 : 0
@@ -362,15 +371,28 @@ function Dashboard() {
               <div className="dashboard-card-heading sales-heading">
                 <div>
                   <h2>Overall sales</h2>
-                  <p>Completed order revenue by month</p>
+                  <p>Completed order revenue by {selectedSalesPeriod.unit}</p>
                 </div>
                 <Link className="text-action" to="/inbox">View inbox <ArrowRight size={14} aria-hidden="true" /></Link>
+              </div>
+              <div className="period-tabs" role="group" aria-label="Group sales by">
+                {SALES_PERIODS.map(({ value, label }) => (
+                  <button
+                    type="button"
+                    key={value}
+                    className={salesPeriod === value ? "is-selected" : ""}
+                    aria-pressed={salesPeriod === value}
+                    onClick={() => setSalesPeriod(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
               <div className="sales-total-row">
                 <strong>{salesData ? salesCurrency.format(salesData.total) : "Unavailable"}</strong>
                 <small>{salesData ? "Lifetime sales from delivered orders" : "Could not read completed orders from this browser."}</small>
               </div>
-              {salesData && <SalesLineChart months={salesData.months} />}
+              {salesData && <SalesLineChart periods={salesPeriods} periodLabel={selectedSalesPeriod.label} />}
             </article>
           </section>
 

@@ -21,7 +21,12 @@ export async function getDashboard(req, res) {
             return res.status(404).json({ success: false, message: "Farmer profile not found", data: null })
         }
 
-        const salesStart = new Date(startOfToday.getFullYear(), startOfToday.getMonth() - 5, 1)
+        const currentYear = startOfToday.getUTCFullYear()
+        const currentMonth = startOfToday.getUTCMonth()
+        const currentQuarter = Math.floor(currentMonth / 3)
+        const salesMonthStart = new Date(Date.UTC(currentYear, currentMonth - 5, 1))
+        const salesQuarterStart = new Date(Date.UTC(currentYear, currentQuarter * 3 - 9, 1))
+        const salesYearStart = new Date(Date.UTC(currentYear - 4, 0, 1))
         const [farm, growingCropCount, upcomingHarvests, inventorySummary, stockItems, listingCounts, recentListings, salesSummary] =
             await Promise.all([
                 Farm.findOne({ owner: farmer._id }).lean(),
@@ -107,10 +112,35 @@ export async function getDashboard(req, res) {
                         $facet: {
                             lifetime: [{ $group: { _id: null, total: { $sum: "$subtotal" } } }],
                             monthly: [
-                                { $match: { completedAt: { $gte: salesStart } } },
+                                { $match: { completedAt: { $gte: salesMonthStart } } },
                                 {
                                     $group: {
                                         _id: { $dateToString: { format: "%Y-%m", date: "$completedAt" } },
+                                        total: { $sum: "$subtotal" }
+                                    }
+                                }
+                            ],
+                            quarterly: [
+                                { $match: { completedAt: { $gte: salesQuarterStart } } },
+                                {
+                                    $group: {
+                                        _id: {
+                                            year: { $year: "$completedAt" },
+                                            quarter: {
+                                                $ceil: {
+                                                    $divide: [{ $month: "$completedAt" }, 3]
+                                                }
+                                            }
+                                        },
+                                        total: { $sum: "$subtotal" }
+                                    }
+                                }
+                            ],
+                            yearly: [
+                                { $match: { completedAt: { $gte: salesYearStart } } },
+                                {
+                                    $group: {
+                                        _id: { $year: "$completedAt" },
                                         total: { $sum: "$subtotal" }
                                     }
                                 }
@@ -150,16 +180,38 @@ export async function getDashboard(req, res) {
         } : null
         const freshness = inventorySummary[0] || { total: 0, fresh: 0, nearSpoiling: 0, spoiled: 0 }
         const monthlySales = new Map((salesSummary[0]?.monthly || []).map((month) => [month._id, month.total]))
+        const quarterlySales = new Map((salesSummary[0]?.quarterly || []).map(({ _id, total }) => [
+            `${_id.year}-Q${_id.quarter}`,
+            total
+        ]))
+        const yearlySales = new Map((salesSummary[0]?.yearly || []).map(({ _id, total }) => [String(_id), total]))
         const sales = {
             total: salesSummary[0]?.lifetime?.[0]?.total || 0,
             months: Array.from({ length: 6 }, (_, index) => {
-                const monthDate = new Date(startOfToday.getFullYear(), startOfToday.getMonth() - 5 + index, 1)
-                const key = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, "0")}`
+                const monthDate = new Date(Date.UTC(currentYear, currentMonth - 5 + index, 1))
+                const year = monthDate.getUTCFullYear()
+                const key = `${year}-${String(monthDate.getUTCMonth() + 1).padStart(2, "0")}`
                 return {
                     key,
-                    label: new Intl.DateTimeFormat("en-PH", { month: "short" }).format(monthDate),
+                    label: new Intl.DateTimeFormat("en-PH", { month: "short", year: "2-digit", timeZone: "UTC" }).format(monthDate),
                     total: monthlySales.get(key) || 0
                 }
+            }),
+            quarters: Array.from({ length: 4 }, (_, index) => {
+                const quarterDate = new Date(Date.UTC(currentYear, currentQuarter * 3 - 9 + index * 3, 1))
+                const year = quarterDate.getUTCFullYear()
+                const quarter = Math.floor(quarterDate.getUTCMonth() / 3) + 1
+                const key = `${year}-Q${quarter}`
+                return {
+                    key,
+                    label: `Q${quarter} '${String(year).slice(-2)}`,
+                    total: quarterlySales.get(key) || 0
+                }
+            }),
+            years: Array.from({ length: 5 }, (_, index) => {
+                const year = currentYear - 4 + index
+                const key = String(year)
+                return { key, label: key, total: yearlySales.get(key) || 0 }
             })
         }
 
