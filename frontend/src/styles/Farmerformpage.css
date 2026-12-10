@@ -97,9 +97,11 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .ff-card {
+  min-width: 0;
   padding: 22px 20px;
   border: 1px solid var(--ff-border);
   border-radius: 18px;
@@ -126,12 +128,14 @@
 
 .ff-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
 }
 
 .ff-span-2 {
   grid-column: 1 / -1;
+  min-width: 0;
 }
 
 @media (min-width: 600px) {
@@ -148,7 +152,7 @@
   }
 
   .ff-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -663,9 +667,12 @@
 }
 
 .vf-upload-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
+  width: 100%;
+  min-width: 0;
   padding: 16px;
   border: 1.5px dashed var(--ff-border);
   border-radius: 14px;
@@ -680,7 +687,6 @@
 
 .vf-upload-icon {
   display: grid;
-  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   place-items: center;
@@ -692,17 +698,20 @@
 
 .vf-upload-copy {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
   overflow: hidden;
 }
 
 .vf-upload-copy strong {
+  display: block;
+  min-width: 0;
   overflow: hidden;
   color: var(--ff-text);
   font-size: 0.9rem;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .vf-upload-copy span {
@@ -718,6 +727,9 @@
   justify-content: center;
   gap: 14px;
   overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 18px;
   border: 1.5px dashed var(--ff-border);
   border-radius: 16px;
@@ -731,8 +743,10 @@
 
 .vf-face-upload img {
   display: block;
-  width: 144px;
-  height: 144px;
+  width: min(144px, 42vw);
+  height: min(144px, 42vw);
+  max-width: 100%;
+  max-width: 100%;
   border-radius: 50%;
   object-fit: cover;
 }
@@ -824,6 +838,28 @@
 
   .ff-form:not([data-current-step="2"]) .ff-actions {
     display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .vf-upload-card {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .vf-upload-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .vf-upload-card .ff-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .vf-face-upload {
+    padding: 14px;
   }
 }
 
