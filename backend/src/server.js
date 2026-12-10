@@ -61,7 +61,7 @@ app.use(cors({
 app.set("trust proxy", 1);
 
 app.get("/", (_req, res) => {
-    res.status(200).json({ success: true, message: "AgriLink API is running" })
+    res.status(200).json({ success: true, message: "Miss na kita my Sammy🥺" })
 })
 
 app.use("/uploads/crops", express.static(path.join(UPLOADS_ROOT, "crops"), {
