@@ -5,7 +5,7 @@ function initials(name) {
   return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
 }
 
-function ConversationCard({ conversation, selected, onSelect, onArchive, onUnarchive, onViewArchive, disabled }) {
+function ConversationCard({ conversation, selected, onSelect, onUnarchive, onViewArchive, disabled }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const latestMessage = conversation.messages.at(-1)
   const preview = conversation.status === "pending"
@@ -62,11 +62,7 @@ function ConversationCard({ conversation, selected, onSelect, onArchive, onUnarc
               <button type="button" role="menuitem" onClick={() => { onUnarchive(); setMenuOpen(false) }}>
                 <RotateCcw size={14} aria-hidden="true" /> Restore to inbox
               </button>
-            ) : (
-              <button type="button" role="menuitem" onClick={() => { onArchive(); setMenuOpen(false) }}>
-                <Archive size={14} aria-hidden="true" /> Move to archive
-              </button>
-            )}
+            ) : null}
           </div>
         )}
       </div>

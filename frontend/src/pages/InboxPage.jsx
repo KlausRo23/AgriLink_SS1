@@ -298,15 +298,6 @@ function InboxPage() {
     setMobileDetailOpen(false)
   }
 
-  async function archiveThread(threadId) {
-    const updated = await mutateThread(() => setInboxArchived(threadId, true))
-    if (!updated) return
-    if (selectedId === threadId) {
-      setFilter("archive")
-      setMobileDetailOpen(false)
-    }
-  }
-
   async function unarchiveThread(threadId) {
     const updated = await mutateThread(() => setInboxArchived(threadId, false))
     if (!updated) return
@@ -450,7 +441,6 @@ function InboxPage() {
                   conversation={thread}
                   selected={thread.id === selectedId}
                   onSelect={() => selectThread(thread.id)}
-                  onArchive={() => archiveThread(thread.id)}
                   onUnarchive={() => unarchiveThread(thread.id)}
                   onViewArchive={() => setInboxFilter("archive")}
                   disabled={saving}
