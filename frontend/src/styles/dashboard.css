@@ -2181,6 +2181,16 @@
   object-fit: cover;
 }
 
+.dashboard-profile-fetch-status {
+  margin: 8px 22px 0;
+  color: #818a78;
+  font-size: 0.72rem;
+}
+
+.dashboard-profile-fetch-status.is-error {
+  color: #a33b2f;
+}
+
 .dashboard-profile-summary h3 {
   margin: 0;
   color: #35452d;

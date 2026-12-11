@@ -12,7 +12,7 @@ import {
 } from "lucide-react"
 import { Link } from "react-router-dom"
 import GenerateReportModal from "../component/modal/GenerateReportModal"
-import { getAssetUrl, getDashboard } from "../api/api"
+import { getAssetUrl, getDashboard, getMyFarmerProfile } from "../api/api"
 import { formatDeliveryModes } from "../data/deliveryModes"
 import { getCropLifecycleStatus } from "../utils/cropLifecycle"
 import "../styles/dashboard.css"
@@ -197,6 +197,9 @@ function Dashboard() {
   const [activeModal, setActiveModal] = useState(null)
   const [profileTab, setProfileTab] = useState("account")
   const [dashboard, setDashboard] = useState(null)
+  const [farmerProfile, setFarmerProfile] = useState(null)
+  const [profileLoading, setProfileLoading] = useState(false)
+  const [profileError, setProfileError] = useState("")
   const [profileImageFailed, setProfileImageFailed] = useState(false)
   const [salesData, setSalesData] = useState(null)
   const [salesPeriod, setSalesPeriod] = useState("monthly")
@@ -232,8 +235,17 @@ function Dashboard() {
   const account = profile.account
   const farm = profile.farm
   const displayName = getDisplayName(account)
-  const profileImageUrl = account.profileUrl && !profileImageFailed
-    ? getAssetUrl(account.profileUrl)
+  const profileAccount = farmerProfile
+    ? {
+        ...account,
+        ...farmerProfile,
+        email: farmerProfile.email || account.email,
+        profileUrl: farmerProfile.profile || account.profileUrl,
+      }
+    : account
+  const profileDisplayName = getDisplayName(profileAccount) || displayName
+  const profileImageUrl = profileAccount.profileUrl && !profileImageFailed
+    ? getAssetUrl(profileAccount.profileUrl)
     : null
   const summary = dashboard?.summary
   const freshness = summary?.freshness || { fresh: 0, nearSpoiling: 0, spoiled: 0 }
@@ -293,6 +305,24 @@ function Dashboard() {
     salesTotal: salesData?.total ?? null,
   }
 
+  async function openProfileModal() {
+    setProfileTab("account")
+    setActiveModal("profile")
+    setFarmerProfile(null)
+    setProfileLoading(true)
+    setProfileError("")
+    setProfileImageFailed(false)
+
+    try {
+      const { data } = await getMyFarmerProfile()
+      setFarmerProfile(data.data)
+    } catch (error) {
+      setProfileError(error.response?.data?.message || "Could not refresh farmer profile.")
+    } finally {
+      setProfileLoading(false)
+    }
+  }
+
   return (
     <>
       <main className="dashboard-main">
@@ -304,10 +334,7 @@ function Dashboard() {
             aria-label="Open farmer profile"
             aria-haspopup="dialog"
             aria-expanded={activeModal === "profile"}
-            onClick={() => {
-              setProfileTab("account")
-              setActiveModal("profile")
-            }}
+            onClick={() => void openProfileModal()}
           >
             {displayName ? displayName.charAt(0).toUpperCase() : <CircleUserRound size={20} aria-hidden="true" />}
           </button>
@@ -515,14 +542,16 @@ function Dashboard() {
           <div className="dashboard-profile-summary">
             <span className="dashboard-profile-avatar">
               {profileImageUrl
-                ? <img src={profileImageUrl} alt={`${displayName || "Farmer"} profile`} onError={() => setProfileImageFailed(true)} />
+                ? <img src={profileImageUrl} alt={`${profileDisplayName || "Farmer"} profile`} onError={() => setProfileImageFailed(true)} />
                 : <CircleUserRound size={38} aria-hidden="true" />}
             </span>
             <div>
-              <h3>{displayName || "Farmer"}</h3>
-              <p>{account.email || "No email provided"}</p>
+              <h3>{profileDisplayName || "Farmer"}</h3>
+              <p>{profileAccount.email || "No email provided"}</p>
             </div>
           </div>
+          {profileLoading && <p className="dashboard-profile-fetch-status" role="status">Refreshing farmer profile…</p>}
+          {profileError && <p className="dashboard-profile-fetch-status is-error" role="alert">{profileError}</p>}
           <div className="dashboard-profile-tabs" role="tablist" aria-label="Profile details">
             <button type="button" role="tab" id="dashboard-profile-tab-account" aria-controls="dashboard-profile-panel" aria-selected={profileTab === "account"} className={profileTab === "account" ? "is-selected" : ""} onClick={() => setProfileTab("account")}>
               Account Profile
@@ -534,12 +563,12 @@ function Dashboard() {
           <div className="dashboard-modal-content dashboard-profile-content" id="dashboard-profile-panel" role="tabpanel" aria-labelledby={`dashboard-profile-tab-${profileTab}`}>
             {profileTab === "account" ? (
               <dl className="dashboard-profile-fields">
-                <ProfileField label="Age" value={account.age ? `${account.age} years old` : ""} />
-                <ProfileField label="Region where you farm" value={REGION_LABELS[account.region] || account.region} />
-                <ProfileField label="Mobile number" value={account.mobileNumber} />
-                <ProfileField label="Email" value={account.email} />
-                <ProfileField label="Facebook profile or page" value={account.facebook} className="is-wide" />
-                <ProfileField label="About me" value={account.bio} className="is-wide" />
+                <ProfileField label="Age" value={profileAccount.age ? `${profileAccount.age} years old` : ""} />
+                <ProfileField label="Region where you farm" value={REGION_LABELS[profileAccount.region] || profileAccount.region} />
+                <ProfileField label="Mobile number" value={profileAccount.mobileNumber} />
+                <ProfileField label="Email" value={profileAccount.email} />
+                <ProfileField label="Facebook profile or page" value={profileAccount.facebook} className="is-wide" />
+                <ProfileField label="About me" value={profileAccount.bio} className="is-wide" />
               </dl>
             ) : (
               <dl className="dashboard-profile-fields">
