@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Archive, ArrowLeft, ChevronLeft, ChevronRight, CalendarDays, Camera, Check, Clock3, Droplets, Leaf, Pencil, Scissors, Sprout, SprayCan, X } from "lucide-react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
+import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import CropManagementModal from "../component/modal/CropManagementModal"
 import RecordHarvestModal from "../component/modal/RecordHarvestModal"
 import WarningModal from "../component/modal/WarningModal"
@@ -327,7 +328,7 @@ function CropDetailPage() {
     <main className="dashboard-main crop-detail-page">
       <header className="dashboard-topbar">
         <div className="dashboard-breadcrumb">Crops <span>/</span> {crop.name}</div>
-        <button type="button" className="dashboard-avatar" aria-label="Account">F</button>
+        <button type="button" className="dashboard-avatar" aria-label="Account"><FarmerProfileAvatar /></button>
       </header>
 
       <div className="crop-detail-content">

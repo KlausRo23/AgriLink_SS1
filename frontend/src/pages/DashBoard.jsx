@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react"
 import { Link } from "react-router-dom"
+import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import GenerateReportModal from "../component/modal/GenerateReportModal"
 import { getAssetUrl, getDashboard, getMyFarmerProfile } from "../api/api"
 import { formatDeliveryModes } from "../data/deliveryModes"
@@ -336,7 +337,7 @@ function Dashboard() {
             aria-expanded={activeModal === "profile"}
             onClick={() => void openProfileModal()}
           >
-            {displayName ? displayName.charAt(0).toUpperCase() : <CircleUserRound size={20} aria-hidden="true" />}
+            <FarmerProfileAvatar />
           </button>
         </header>
 

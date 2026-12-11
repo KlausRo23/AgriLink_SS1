@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react"
 import { ArrowLeft, CalendarDays, Check, ChevronDown, ImagePlus, Leaf, MapPin, Search, Sprout, X } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import { createCrop } from "../api/api"
 import "../styles/add-crop.css"
 
@@ -211,7 +212,7 @@ function AddCropPage() {
     <main className="dashboard-main add-crop-page">
       <header className="dashboard-topbar">
         <div className="dashboard-breadcrumb">Crops <span>/</span> New crop</div>
-        <button type="button" className="dashboard-icon-button crop-topbar-user" aria-label="Account">F</button>
+        <button type="button" className="dashboard-icon-button crop-topbar-user" aria-label="Account"><FarmerProfileAvatar /></button>
       </header>
 
       <div className="add-crop-content">

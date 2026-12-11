@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowDownWideNarrow, ImagePlus, Search, Undo2, X } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import ListingCard from "../component/card/ListingCard"
 import { archiveListing, getMyListing, getMyListings, resubmitListing, updateListing } from "../api/api"
 import { normalizeListing } from "../data/listings"
@@ -346,7 +347,7 @@ function ListingPage() {
     <main className="dashboard-main listings-page">
       <header className="dashboard-topbar">
         <div className="dashboard-breadcrumb">Listings</div>
-        <button type="button" className="dashboard-avatar" aria-label="Account">F</button>
+        <button type="button" className="dashboard-avatar" aria-label="Account"><FarmerProfileAvatar /></button>
       </header>
       <div className="listings-content">
       <header className="listings-heading">

@@ -4,6 +4,7 @@ import {
   MoreVertical, PackageCheck, Search, Send, ShieldCheck, UserRound, X,
 } from "lucide-react"
 import { useLocation } from "react-router-dom"
+import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import {
   cancelOrder,
   confirmInboxDelivery,
@@ -404,7 +405,7 @@ function InboxPage() {
     <main className="dashboard-main inbox-page" data-mobile-detail={mobileDetailOpen}>
       <header className="dashboard-topbar">
         <div className="dashboard-breadcrumb">Inbox</div>
-        <button type="button" className="dashboard-avatar" aria-label="Account">F</button>
+        <button type="button" className="dashboard-avatar" aria-label="Account"><FarmerProfileAvatar /></button>
       </header>
 
       <div className="inbox-content">

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Minus, Plus, ShoppingBag } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
+import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import ListingCareHistory from "../component/listing/ListingCareHistory"
 import { createOrder, getMarketplaceListing, getMyListing } from "../api/api"
 import { normalizeListing } from "../data/listings"
@@ -81,7 +82,7 @@ function ListingDetail() {
       <main className="dashboard-main listing-detail-page">
         <header className="dashboard-topbar">
           <div className="dashboard-breadcrumb">Listings</div>
-          <button type="button" className="dashboard-avatar" aria-label="Account">F</button>
+          <button type="button" className="dashboard-avatar" aria-label="Account"><FarmerProfileAvatar /></button>
         </header>
         <div className="listing-detail-content">
           <Link className="listing-back-link" to="/listings"><ArrowLeft size={16} aria-hidden="true" /> Back to listings</Link>
@@ -126,7 +127,7 @@ function ListingDetail() {
     <main className="dashboard-main listing-detail-page">
       <header className="dashboard-topbar">
         <div className="dashboard-breadcrumb">Listings <span>/</span> {listing.name}</div>
-        <button type="button" className="dashboard-avatar" aria-label="Account">F</button>
+        <button type="button" className="dashboard-avatar" aria-label="Account"><FarmerProfileAvatar /></button>
       </header>
       <div className="listing-detail-content">
         <Link className="listing-back-link" to="/listings"><ArrowLeft size={16} aria-hidden="true" /> Back to marketplace</Link>

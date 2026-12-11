@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
+import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import { CROP_SPECIALTIES } from "../data/cropSpecialties"
 import { DELIVERY_MODES, normalizeDeliveryModes } from "../data/deliveryModes"
 import {
@@ -455,7 +456,7 @@ function SettingPage() {
     <main className="dashboard-main settings-page">
       <header className="dashboard-topbar">
         <div className="dashboard-breadcrumb">Settings</div>
-        <button type="button" className="dashboard-avatar" aria-label="Account">{user?.name?.charAt(0)?.toUpperCase() || "F"}</button>
+        <button type="button" className="dashboard-avatar" aria-label="Account"><FarmerProfileAvatar /></button>
       </header>
 
       <div className="settings-content">
