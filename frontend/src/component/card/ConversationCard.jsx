@@ -1,10 +1,12 @@
-import { Archive, Check, Clock3, RotateCcw } from "lucide-react"
+import { useState } from "react"
+import { Archive, Check, Clock3, MoreVertical, RotateCcw } from "lucide-react"
 
 function initials(name) {
   return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
 }
 
 function ConversationCard({ conversation, selected, onSelect, onArchive, onUnarchive, disabled }) {
+  const [menuOpen, setMenuOpen] = useState(false)
   const latestMessage = conversation.messages.at(-1)
   const preview = conversation.status === "pending"
     ? `Order request · ${conversation.quantity} ${conversation.unit || "kg"} ${conversation.listingName || "item"}`
@@ -49,6 +51,32 @@ function ConversationCard({ conversation, selected, onSelect, onArchive, onUnarc
       >
         {conversation.archived ? <RotateCcw size={16} aria-hidden="true" /> : <Archive size={16} aria-hidden="true" />}
       </button>
+      <div className="inbox-conversation-menu-wrap">
+        <button
+          type="button"
+          className="inbox-conversation-menu-button"
+          aria-label={`More actions for ${conversation.customerName}`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          disabled={disabled}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <MoreVertical size={17} aria-hidden="true" />
+        </button>
+        {menuOpen && (
+          <div className="inbox-conversation-menu" role="menu">
+            {conversation.archived ? (
+              <button type="button" role="menuitem" onClick={() => { onUnarchive(); setMenuOpen(false) }}>
+                <RotateCcw size={14} aria-hidden="true" /> Restore to inbox
+              </button>
+            ) : (
+              <button type="button" role="menuitem" onClick={() => { onArchive(); setMenuOpen(false) }}>
+                <Archive size={14} aria-hidden="true" /> Archive conversation
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </article>
   )
 }
