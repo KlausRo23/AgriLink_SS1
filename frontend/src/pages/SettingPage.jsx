@@ -10,7 +10,6 @@ import {
   getMyVerification,
   updateFarmProfile,
   updateFarmerProfile,
-  updateUserRegion,
   setAccessToken,
 } from "../api/api"
 import {
@@ -290,7 +289,6 @@ function SettingPage() {
         }
         if (profilePhotoFile) formData.append("profile", profilePhotoFile)
         const { data } = await updateFarmerProfile(farmerId, formData)
-        await updateUserRegion(settings.account.region)
         if (profilePhotoUrl.current) URL.revokeObjectURL(profilePhotoUrl.current)
         profilePhotoUrl.current = ""
         setProfilePhotoFile(null)
