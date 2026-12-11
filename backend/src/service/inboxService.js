@@ -170,12 +170,25 @@ export async function getBuyerProfileForConversation(id, requester) {
         throw new AppError("Only the farmer can view this buyer's profile", 403)
     }
 
+    const apiBase = process.env.SS3_API_URL?.replace(/\/+$/, "")
+    // Key that SS3 expects from callers. Do NOT reuse INTERNAL_API_KEY: on SS2
+    // that is the key SS1 uses to call SS2, which is a different secret.
+    const ss3Key = process.env.SS3_INTERNAL_API_KEY
+    if (!apiBase || !ss3Key) {
+        throw new AppError("SS3 buyer service is not configured", 503)
+    }
+
+    const url = new URL(
+        `buyers/internal/inbox/${encodeURIComponent(conversation.buyerId)}`,
+        `${apiBase}/`
+    )
+    url.searchParams.set("farmerId", conversation.farmerId)
+
     let response
-    const request = buildSs3BuyerRequest(conversation.buyerId, conversation.farmerId)
     try {
-        response = await fetch(request.url, {
-            headers: request.headers,
-            signal: request.signal
+        response = await fetch(url, {
+            headers: { "x-internal-key": ss3Key },
+            signal: AbortSignal.timeout(10000)
         })
     } catch (error) {
         console.error("SS3 buyer lookup failed:", error)
@@ -204,22 +217,6 @@ export async function getBuyerProfileForConversation(id, requester) {
     }
     if (payload?.success !== true || !payload.buyer || typeof payload.buyer !== "object") {
         throw new AppError("SS3 returned an invalid buyer response", 502)
-    }
-
-    const buyerName = normalizeBuyerField(payload.buyer.name, 100)
-    if (buyerName && !normalizeBuyerField(conversation.buyerName, 100)) {
-        await InboxConversation.updateOne(
-            {
-                _id: conversation._id,
-                $or: [
-                    { buyerName: { $in: ["", null] } },
-                    { buyerName: { $regex: /^\s*buyer\s*$/i } },
-                    { buyerName: { $exists: false } }
-                ]
-            },
-            { $set: { buyerName } }
-        )
-        conversation.buyerName = buyerName
     }
 
     return payload.buyer
