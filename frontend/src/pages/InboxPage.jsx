@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
-  Archive, ArrowLeft, Building2, CalendarDays, Check, Inbox, MapPin, MessageCircle,
+  ArrowLeft, Building2, CalendarDays, Check, Inbox, MapPin, MessageCircle,
   MoreVertical, PackageCheck, Search, Send, ShieldCheck, UserRound, X,
 } from "lucide-react"
 import { useLocation } from "react-router-dom"
@@ -162,7 +162,6 @@ function InboxPage() {
   const pendingCount = threads.filter((thread) => thread.status === "pending" && !thread.archived).length
   const activeOrdersCount = threads.filter((thread) => matchesInboxFilter(thread, "active-orders")).length
   const deliveredCount = threads.filter((thread) => matchesInboxFilter(thread, "delivered")).length
-  const archivedCount = threads.filter((thread) => thread.archived).length
   const buyerCancelledOrder = selectedThread?.messages.some(
     (message) => message.text === "The buyer cancelled this order."
   ) ?? false
@@ -424,7 +423,6 @@ function InboxPage() {
                 { id: "requests", label: "Requests", count: pendingCount },
                 { id: "active-orders", label: "Active Orders", count: activeOrdersCount },
                 { id: "delivered", label: "Delivered", count: deliveredCount },
-                { id: "archive", label: "Archive", count: archivedCount, icon: Archive },
               ].map((item) => (
                 <button key={item.id} type="button" className={filter === item.id ? "is-active" : ""} aria-pressed={filter === item.id} onClick={() => setInboxFilter(item.id)}>
                   {item.icon && <item.icon size={13} aria-hidden="true" />}
