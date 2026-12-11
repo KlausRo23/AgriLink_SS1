@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Archive, Boxes, Clock3, Filter, ImagePlus, Leaf, Plus, Search, X } from "lucide-react"
 import { useLocation, useNavigate } from "react-router-dom"
+import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import InventoryCard from "../component/card/InventoryCard"
 import InventoryLogModal from "../component/modal/InventoryLogModal"
 import { CROP_SPECIALTIES } from "../data/cropSpecialties"
@@ -350,7 +351,7 @@ function InventoryPage() {
     <main className="dashboard-main inventory-page">
       <header className="dashboard-topbar">
         <div className="dashboard-breadcrumb">Inventory</div>
-        <button type="button" className="dashboard-icon-button" aria-label="Account">F</button>
+        <button type="button" className="dashboard-avatar" aria-label="Account"><FarmerProfileAvatar /></button>
       </header>
 
       <div className="inventory-content">
