@@ -12,7 +12,7 @@ import {
 } from "lucide-react"
 import { Link } from "react-router-dom"
 import GenerateReportModal from "../component/modal/GenerateReportModal"
-import { getDashboard } from "../api/api"
+import { getAssetUrl, getDashboard } from "../api/api"
 import { formatDeliveryModes } from "../data/deliveryModes"
 import { getCropLifecycleStatus } from "../utils/cropLifecycle"
 import "../styles/dashboard.css"
@@ -197,6 +197,7 @@ function Dashboard() {
   const [activeModal, setActiveModal] = useState(null)
   const [profileTab, setProfileTab] = useState("account")
   const [dashboard, setDashboard] = useState(null)
+  const [profileImageFailed, setProfileImageFailed] = useState(false)
   const [salesData, setSalesData] = useState(null)
   const [salesPeriod, setSalesPeriod] = useState("monthly")
   const [loading, setLoading] = useState(true)
@@ -209,6 +210,7 @@ function Dashboard() {
       const { data } = await getDashboard()
       setDashboard(data.data)
       setSalesData(data.data.sales || null)
+      setProfileImageFailed(false)
     } catch (error) {
       setLoadError(error.response?.data?.message || "Could not load your dashboard.")
     } finally {
@@ -230,6 +232,9 @@ function Dashboard() {
   const account = profile.account
   const farm = profile.farm
   const displayName = getDisplayName(account)
+  const profileImageUrl = account.profileUrl && !profileImageFailed
+    ? getAssetUrl(account.profileUrl)
+    : null
   const summary = dashboard?.summary
   const freshness = summary?.freshness || { fresh: 0, nearSpoiling: 0, spoiled: 0 }
   const inventoryCount = summary?.inventoryCount || 0
@@ -508,7 +513,11 @@ function Dashboard() {
           className="profile-modal"
         >
           <div className="dashboard-profile-summary">
-            <span className="dashboard-profile-avatar"><CircleUserRound size={38} aria-hidden="true" /></span>
+            <span className="dashboard-profile-avatar">
+              {profileImageUrl
+                ? <img src={profileImageUrl} alt={`${displayName || "Farmer"} profile`} onError={() => setProfileImageFailed(true)} />
+                : <CircleUserRound size={38} aria-hidden="true" />}
+            </span>
             <div>
               <h3>{displayName || "Farmer"}</h3>
               <p>{account.email || "No email provided"}</p>
