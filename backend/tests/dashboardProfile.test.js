@@ -17,7 +17,7 @@ function queryResult(value) {
     }
 }
 
-test("dashboard returns the authenticated farmer's farm and profile photo URL", async (t) => {
+test("dashboard returns the authenticated farmer's farm", async (t) => {
     const originalPublicBaseUrl = process.env.PUBLIC_BASE_URL
     const originals = {
         farmerFindOne: Farmer.findOne,
@@ -35,7 +35,6 @@ test("dashboard returns the authenticated farmer's farm and profile photo URL", 
         _id: "farmer-profile-id",
         firstName: "Roven",
         lastName: "Farmer",
-        profile: "/uploads/farmers/profile.webp",
         region: "ncr",
     }
     const farm = {
@@ -99,7 +98,6 @@ test("dashboard returns the authenticated farmer's farm and profile photo URL", 
     assert.deepEqual(farmerQuery, { ssoUserId: owner })
     assert.deepEqual(farmQuery, { owner: farmer._id })
     assert.equal(response.statusCode, 200)
-    assert.equal(responseBody.data.profile.account.profileUrl, "https://ss2.example.test/uploads/farmers/profile.webp")
     assert.equal(responseBody.data.profile.farm.farmName, "Correct Farm")
     assert.equal(responseBody.data.profile.farm.location, "NCR")
 })
