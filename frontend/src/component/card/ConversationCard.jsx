@@ -5,7 +5,7 @@ function initials(name) {
   return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
 }
 
-function ConversationCard({ conversation, selected, onSelect, onArchive, onUnarchive, disabled }) {
+function ConversationCard({ conversation, selected, onSelect, onArchive, onUnarchive, onViewArchive, disabled }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const latestMessage = conversation.messages.at(-1)
   const preview = conversation.status === "pending"
@@ -41,16 +41,6 @@ function ConversationCard({ conversation, selected, onSelect, onArchive, onUnarc
         </span>
         {conversation.status === "pending" && <span className="inbox-unread-dot" aria-label="Needs your response" />}
       </button>
-      <button
-        type="button"
-        className="inbox-conversation-action"
-        aria-label={conversation.archived ? `Restore ${conversation.customerName} to inbox` : `Archive conversation with ${conversation.customerName}`}
-        title={conversation.archived ? "Restore to inbox" : "Archive conversation"}
-        disabled={disabled}
-        onClick={conversation.archived ? onUnarchive : onArchive}
-      >
-        {conversation.archived ? <RotateCcw size={16} aria-hidden="true" /> : <Archive size={16} aria-hidden="true" />}
-      </button>
       <div className="inbox-conversation-menu-wrap">
         <button
           type="button"
@@ -65,13 +55,16 @@ function ConversationCard({ conversation, selected, onSelect, onArchive, onUnarc
         </button>
         {menuOpen && (
           <div className="inbox-conversation-menu" role="menu">
+            <button type="button" role="menuitem" onClick={() => { onViewArchive(); setMenuOpen(false) }}>
+              <Archive size={14} aria-hidden="true" /> View archive
+            </button>
             {conversation.archived ? (
               <button type="button" role="menuitem" onClick={() => { onUnarchive(); setMenuOpen(false) }}>
                 <RotateCcw size={14} aria-hidden="true" /> Restore to inbox
               </button>
             ) : (
               <button type="button" role="menuitem" onClick={() => { onArchive(); setMenuOpen(false) }}>
-                <Archive size={14} aria-hidden="true" /> Archive conversation
+                <Archive size={14} aria-hidden="true" /> Move to archive
               </button>
             )}
           </div>

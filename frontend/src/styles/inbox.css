@@ -326,35 +326,6 @@
   background: #f1f4ec;
 }
 
-.inbox-conversation-action {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  place-items: center;
-  margin: 8px 8px 0 0;
-  border: 1px solid #e6e9e1;
-  border-radius: 8px;
-  background: transparent;
-  color: #7d8773;
-  cursor: pointer;
-}
-
-.inbox-conversation-action:hover {
-  background: #e9eee2;
-  color: #4a633a;
-}
-
-.inbox-conversation-action:focus-visible {
-  outline: 2px solid #657d4b;
-  outline-offset: 2px;
-}
-
-.inbox-conversation-action:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
 .inbox-conversation-card[data-archived="true"] {
   background: #fafaf7;
 }
@@ -1674,11 +1645,6 @@ html[data-appearance="dark"] .inbox-conversation-card.is-pending:not(.is-selecte
   background: #344333;
 }
 
-html[data-appearance="dark"] .inbox-conversation-action {
-  border-color: #49694b;
-  color: #d7e0d4;
-}
-
 html[data-appearance="dark"] .inbox-conversation-menu {
   border-color: #49694b;
   background: #24372c;
@@ -1687,11 +1653,6 @@ html[data-appearance="dark"] .inbox-conversation-menu {
 
 html[data-appearance="dark"] .inbox-conversation-menu button {
   color: #d7e0d4;
-}
-
-html[data-appearance="dark"] .inbox-conversation-action:hover {
-  background: #405b43;
-  color: #fff;
 }
 
 html[data-appearance="dark"] .inbox-conversation-menu button:hover,

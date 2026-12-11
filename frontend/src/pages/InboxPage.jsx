@@ -452,6 +452,7 @@ function InboxPage() {
                   onSelect={() => selectThread(thread.id)}
                   onArchive={() => archiveThread(thread.id)}
                   onUnarchive={() => unarchiveThread(thread.id)}
+                  onViewArchive={() => setInboxFilter("archive")}
                   disabled={saving}
                 />
               )) : (
