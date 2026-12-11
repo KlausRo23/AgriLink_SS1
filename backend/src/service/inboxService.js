@@ -14,6 +14,9 @@ const FINAL_ORDER_STATUSES = new Set(["completed"])
 const BUYER_NAME_FALLBACK = "Buyer"
 const BUYER_BUSINESS_FALLBACK = "Buyer business name not provided"
 const BUYER_LOCATION_FALLBACK = "Buyer location not provided"
+const FARMER_NAME_FALLBACK = "Farmer"
+const FARM_NAME_FALLBACK = "Farm name not provided"
+const FARM_LOCATION_FALLBACK = "Farm location not provided"
 const text = (value, maxLength, field, { required = false } = {}) => {
     if (value === undefined || value === null) {
         if (required) throw new AppError(`${field} is required`, 400)
@@ -23,6 +26,10 @@ const text = (value, maxLength, field, { required = false } = {}) => {
         throw new AppError(`${field} must be ${required ? "non-empty text" : "text"} no longer than ${maxLength} characters`, 400)
     }
     return value.trim()
+}
+
+function cleanText(value, maxLength) {
+    return typeof value === "string" ? value.trim().slice(0, maxLength).trim() : ""
 }
 
 function normalizeBuyerField(value, maxLength) {
@@ -87,7 +94,24 @@ export async function findParticipantConversation(id, requester) {
         _id: id,
         $or: [{ farmerId: requester.id }, { buyerId: requester.id }]
     })
-    if (!conversation) throw new AppError("Conversation not found", 404)
+    if (!conversation) {
+        // Diagnostic only: tells the Render logs WHY this is a 404.
+        // No tokens, keys, or user ids are logged.
+        let exists = false
+        try {
+            exists = Boolean(await InboxConversation.exists({ _id: id }))
+        } catch {
+            // ignore: the diagnostic must never change the response
+        }
+        console.warn(
+            `[inbox] 404 for conversation ${id}: ` +
+            (exists
+                ? "it exists but the requester is not its buyer or farmer (id mismatch between services)"
+                : "no conversation with this id exists in SS2") +
+            ` (requester role: ${requester.role})`
+        )
+        throw new AppError("Conversation not found", 404)
+    }
     return conversation
 }
 
@@ -103,6 +127,9 @@ export function presentConversation(conversation, requester) {
     const buyerName = normalizeBuyerField(conversation?.buyerName, 100) || BUYER_NAME_FALLBACK
     const buyerBusinessName = normalizeBuyerField(conversation?.buyerBusinessName, 100) || BUYER_BUSINESS_FALLBACK
     const buyerLocation = normalizeBuyerField(conversation?.buyerLocation, 200) || BUYER_LOCATION_FALLBACK
+    const farmerName = cleanText(conversation?.farmerName, 100) || FARMER_NAME_FALLBACK
+    const farmName = cleanText(conversation?.farmName, 100)
+    const farmLocation = cleanText(conversation?.farmLocation, 200)
     const archived = Array.isArray(conversation?.archivedFor) && conversation.archivedFor.includes(requester.id)
     const messages = (Array.isArray(conversation?.messages) ? conversation.messages : []).map((message) => ({
         id: String(message?._id ?? ""),
@@ -128,6 +155,13 @@ export function presentConversation(conversation, requester) {
             memberSince: "AgriLink member",
             orderCount: 0,
             avatarUrl: ""
+        },
+        // Farmer/farm details, so the buyer side (SS3) can show who it is ordering from.
+        farmer: {
+            id: conversation.farmerId,
+            fullName: farmerName,
+            farmName: farmName || FARM_NAME_FALLBACK,
+            location: farmLocation || FARM_LOCATION_FALLBACK
         },
         listingId: String(conversation.listingId),
         listingName: conversation.listingName,
@@ -217,6 +251,22 @@ export async function getBuyerProfileForConversation(id, requester) {
     }
     if (payload?.success !== true || !payload.buyer || typeof payload.buyer !== "object") {
         throw new AppError("SS3 returned an invalid buyer response", 502)
+    }
+
+    // Backfill: older conversations were saved with the placeholder "Buyer".
+    // Now that SS3 gave us a real name, store it (without bumping updatedAt,
+    // so the conversation list order does not change).
+    const realName = normalizeBuyerField(payload.buyer.name, 100)
+    if (realName && !normalizeBuyerField(conversation.buyerName, 100)) {
+        try {
+            await InboxConversation.updateOne(
+                { _id: conversation._id },
+                { $set: { buyerName: realName } },
+                { timestamps: false }
+            )
+        } catch (error) {
+            console.warn("[inbox] could not refresh the stored buyer name:", error.message)
+        }
     }
 
     return payload.buyer
