@@ -166,7 +166,8 @@ export async function getDashboard(req, res) {
             bio: farmer.bio || "",
             mobileNumber: farmer.mobileNumber || "",
             email: farmer.email || "",
-            facebook: farmer.facebook || ""
+            facebook: farmer.facebook || "",
+            profileUrl: farmer.profile ? `${baseUrl}${farmer.profile}` : null
         }
         const farmProfile = farm ? {
             farmName: farm.farmName,

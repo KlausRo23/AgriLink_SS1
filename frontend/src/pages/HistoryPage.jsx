@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Archive, Box, Grid2X2, Pencil, Plus, RotateCcw, Search, Sprout, Trash2 } from "lucide-react"
 import { getHistory } from "../api/api"
-import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import HistoryCard from "../component/card/HistoryCard"
 import ArchiveModal from "../component/modal/ArchiveModal"
 import "../styles/history.css"
@@ -83,7 +82,7 @@ function HistoryPage() {
     <main className="dashboard-main history-page">
       <header className="dashboard-topbar">
         <div className="dashboard-breadcrumb">History</div>
-        <button type="button" className="dashboard-avatar" aria-label="Account"><FarmerProfileAvatar /></button>
+        <button type="button" className="dashboard-avatar" aria-label="Account">F</button>
       </header>
 
       <div className="history-content">

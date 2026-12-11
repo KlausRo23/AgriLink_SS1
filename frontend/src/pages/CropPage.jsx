@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { AlertTriangle, Leaf, Plus, Sprout } from "lucide-react"
 import { useNavigate } from "react-router-dom"
-import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import CropCard from "../component/card/CropCard"
 import CropManagementModal from "../component/modal/CropManagementModal"
 import ProgressLogsModal from "../component/modal/ProgressLogsModal"
@@ -101,7 +100,7 @@ function CropPage() {
     <main className="dashboard-main crop-page">
       <header className="dashboard-topbar">
         <div className="dashboard-breadcrumb">Crops</div>
-        <button type="button" className="dashboard-icon-button crop-topbar-user" aria-label="Account"><FarmerProfileAvatar /></button>
+        <button type="button" className="dashboard-icon-button crop-topbar-user" aria-label="Account">F</button>
       </header>
 
       <div className="dashboard-content">

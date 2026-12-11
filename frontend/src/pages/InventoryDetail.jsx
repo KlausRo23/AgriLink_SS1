@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { ArrowLeft, BellRing, Boxes, CalendarDays, Clock3, Leaf, PackageCheck, Pencil, ShieldCheck, Store } from "lucide-react"
 import { useNavigate, useParams } from "react-router-dom"
-import FarmerProfileAvatar from "../component/FarmerProfileAvatar"
 import AddInventoryListingModal from "../component/modal/AddInventoryListingModal"
 import ReminderModal from "../component/modal/ReminderModal"
 import { createListing, getInventoryItem, getInventoryReminder } from "../api/api"
@@ -115,7 +114,7 @@ function InventoryDetail() {
         <button type="button" className="inventory-detail-back" onClick={() => navigate("/inventory")}>
           <ArrowLeft size={16} aria-hidden="true" /> Inventory
         </button>
-        <button type="button" className="dashboard-avatar inventory-detail-account" aria-label="Account"><FarmerProfileAvatar /></button>
+        <button type="button" className="dashboard-avatar inventory-detail-account" aria-label="Account">F</button>
       </header>
 
       <div className="inventory-content inventory-detail-content">
