@@ -159,6 +159,10 @@ export function presentConversation(conversation, requester) {
         // Farmer/farm details, so the buyer side (SS3) can show who it is ordering from.
         farmer: {
             id: conversation.farmerId,
+            // conversation.farmerId is the listing owner, i.e. the farmer's SS1 account id.
+            // SS3's MessagesPage reads farmer.ssoUserId and farmer.name, so expose both.
+            ssoUserId: conversation.farmerId,
+            name: farmerName,
             fullName: farmerName,
             farmName: farmName || FARM_NAME_FALLBACK,
             location: farmLocation || FARM_LOCATION_FALLBACK
